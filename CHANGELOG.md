@@ -6,7 +6,33 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Fixed
+
+- **NovaStar ports were planned too full at 10-bit and 12-bit.** The app
+  scaled a port in a straight line with colour depth, so 10-bit kept 80% of
+  the 8-bit figure. NovaStar do not pack it that tightly: their published
+  formula spends 48 bits on a 10-bit pixel with most Armor receiving cards
+  and 32 with the A10s Pro or A8s Pro, and 48 at 12-bit either way. A port
+  now carries 50% of its 8-bit load at 10-bit (75% with those two cards) and
+  50% at 12-bit, which lands within 2% under NovaStar's own tables for the
+  MX30 and MX40 Pro at every frame rate they list. **Existing NovaStar plans
+  set to 10-bit or 12-bit will ask for more ports than before.** 8-bit plans
+  do not change.
+
+### Added
+
+- **Receiving cards** choice on the pick list, shown for the NovaStar COEX
+  controllers (MX30, MX40 Pro, MX2000 Pro, MX6000 Pro). It starts on the
+  cautious figure; pick A10s Pro / A8s Pro to get the larger 10-bit load.
+  The note under it says how many bits each pixel costs on the wire.
+
+### Notes
+
+- Brompton were checked against their own capacity calculator and are
+  exactly linear, so their figures are unchanged, as are Megapixel's.
+- NovaStar's older controllers (VX, MCTRL and similar) publish no per-depth
+  table. They are given the same padding as the Armor cards, which is the
+  cautious reading, not a published one.
 
 ## 0.7.0
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useEditor } from '@/state/store';
-import { PROCESSORS, customProcessor, findProcessor, pixelsPerPort, pixelsPerPortAt, signalScale } from '@/lib/processors';
+import { PROCESSORS, customProcessor, findProcessor, pixelsPerPort, pixelsPerPortAt, receivingCards, signalScale, wireBits } from '@/lib/processors';
 import { buildPickList, pickListCsv } from '@/lib/picklist';
 import { assignPorts } from '@/lib/cabling';
 import { SUPPLIES, getSupply } from '@/lib/power';
@@ -55,6 +55,12 @@ export default function PickList({ onClose }: { onClose: () => void }) {
     () => assignPorts(runs.screens, processor, processors.count, cabling.backupPorts),
     [runs.screens, processor, processors.count, cabling.backupPorts]
   );
+
+  const cards = receivingCards(processor);
+  // A card chosen for one processor means nothing to another, so it only
+  // counts where the processor in hand offers it.
+  const card = cards.some((c) => c.id === cabling.receivingCard) ? cabling.receivingCard : null;
+  const padded = wireBits(processor, cabling.bitDepth, card) !== cabling.bitDepth * 3;
 
   return (
     <Dialog
@@ -175,6 +181,20 @@ export default function PickList({ onClose }: { onClose: () => void }) {
                       <option value={12}>12-bit</option>
                     </select>
                   </label>
+                  {cards.length > 0 && (
+                    <label className="field">
+                      <span>Receiving cards</span>
+                      <select
+                        className="input"
+                        value={card ?? ''}
+                        onChange={(e) => setCabling({ receivingCard: e.target.value || null })}
+                      >
+                        {cards.map((c) => (
+                          <option key={c.id} value={c.id}>{c.label}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                   <label className="field">
                     <span>Refresh</span>
                     <select
@@ -415,14 +435,21 @@ export default function PickList({ onClose }: { onClose: () => void }) {
                 already counts.
               </p>
               <p className="note">
-                Capacity moves with the signal, not just the panel. A pixel costs three
-                channels of colour on every refresh, so {cabling.bitDepth}-bit at{' '}
-                {cabling.refreshHz} Hz carries{' '}
-                {Math.round(signalScale(processor, cabling.bitDepth, cabling.refreshHz) * 100)}% of
-                what {processor.model} is quoted at ({processor.baselineBitDepth}-bit,{' '}
-                {processor.baselineHz} Hz) — {pixelsPerPortAt(processor, cabling.bitDepth, cabling.refreshHz).toLocaleString('en-GB')}{' '}
+                Capacity moves with the signal, not just the panel. A pixel is sent on every
+                refresh, and at {cabling.bitDepth}-bit {processor.model} spends{' '}
+                {wireBits(processor, cabling.bitDepth, card)} bits on it
+                {padded
+                  ? `, not ${cabling.bitDepth * 3}: ${processor.brand} pad colour that does not fill a byte`
+                  : ''}
+                . So {cabling.bitDepth}-bit at {cabling.refreshHz} Hz carries{' '}
+                {Math.round(signalScale(processor, cabling.bitDepth, cabling.refreshHz, card) * 100)}% of
+                what it is quoted at ({processor.baselineBitDepth}-bit,{' '}
+                {processor.baselineHz} Hz) — {pixelsPerPortAt(processor, cabling.bitDepth, cabling.refreshHz, card).toLocaleString('en-GB')}{' '}
                 pixels a port against {pixelsPerPort(processor).toLocaleString('en-GB')}. Doubling
-                the refresh halves it; going 8-bit to 10-bit costs a fifth.
+                the refresh halves it.
+                {cards.length > 0 && cabling.bitDepth === 10
+                  ? ' At 10-bit the receiving cards decide how much: set them above if the cabinets carry A10s Pro or A8s Pro.'
+                  : ''}
               </p>
 
               <h4>Patch</h4>

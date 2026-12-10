@@ -30,12 +30,19 @@ export interface CablingSettings {
   maxCabinetsPerChain: number;
   /**
    * Colour depth in bits per channel, and refresh rate. Both divide a port's
-   * pixel capacity: 10-bit costs a fifth of it against 8-bit, and 120 Hz costs
-   * half against 60 Hz. Quoted capacities assume a baseline that differs by
-   * manufacturer, so each processor is scaled from its own.
+   * pixel capacity: 120 Hz costs half against 60 Hz, and 10-bit costs a fifth
+   * against 8-bit or a half, depending on how the maker packs it. Quoted
+   * capacities assume a baseline that differs by manufacturer, so each
+   * processor is scaled from its own.
    */
   bitDepth: number;
   refreshHz: number;
+  /**
+   * Which receiving cards the cabinets carry, where the processor's capacity
+   * depends on it. Null plans for the cards that cost most, which is the safe
+   * side to be wrong on. Ignored by a processor that offers no choice.
+   */
+  receivingCard: string | null;
   /**
    * Finish every run at an edge of the screen rather than wherever the
    * cabinet count runs out.
@@ -73,6 +80,7 @@ export const DEFAULT_CABLING: CablingSettings = {
   maxCabinetsPerChain: 16,
   bitDepth: 8,
   refreshHz: 60,
+  receivingCard: null,
   dataRunsEndAtEdge: false,
   powerRunsEndAtEdge: false,
   backupPorts: false,
@@ -216,7 +224,7 @@ export function cablingForLayer(
   let dataPerRun = settings.cabinetsPerDataRun;
   let dataLimit = 'set by hand';
   if (settings.mode === 'auto') {
-    const perPort = pixelsPerPortAt(processor, settings.bitDepth, settings.refreshHz);
+    const perPort = pixelsPerPortAt(processor, settings.bitDepth, settings.refreshHz, settings.receivingCard);
     limits.byPixels = Math.max(1, Math.floor(perPort / Math.max(1, pixelsEach)));
     limits.byPort = processor.maxCabinetsPerPort;
     limits.byChain = Math.max(1, Math.floor(settings.maxCabinetsPerChain));

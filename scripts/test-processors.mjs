@@ -8,8 +8,9 @@
  *
  * NovaStar give the formula for the MX30 outright — load × bits × frame rate
  * < 0.95 x 10^9 — along with the table it produces, so that table is the
- * fixture. It also pins the one place the app's model and the manufacturer's
- * part company, which is colour depth; see `signalScale`.
+ * fixture, for 10-bit as well as 8. Colour depth is where makers differ:
+ * NovaStar pad and the receiving card decides by how much, Brompton do not,
+ * so both are held to their own published figures; see `wireBits`.
  *
  *   node --experimental-strip-types --no-warnings scripts/test-processors.mjs
  */
@@ -17,7 +18,7 @@ import { register } from 'node:module';
 
 register('./loader.mjs', import.meta.url);
 
-const { PROCESSORS, findProcessor, pixelsPerPort, pixelsPerPortAt, signalScale } =
+const { PROCESSORS, findProcessor, pixelsPerPort, pixelsPerPortAt, receivingCards, signalScale, wireBits } =
   await import('../src/lib/processors.ts');
 
 let passed = 0;
@@ -122,33 +123,100 @@ console.log('\nRefresh rate divides exactly, as the formula says it does');
   check('the baseline is a multiplier of one', signalScale(mx30, 8, 60) === 1);
 }
 
-console.log('\n10-bit is the known gap, recorded here so a fix has to come past it');
+/*
+ * NovaStar's 10-bit columns, from the same specification. Two, because the
+ * receiving card decides: 32 bits a pixel on an A10s Pro or A8s Pro, 48 on
+ * other Armor cards.
+ */
+const PUBLISHED_10BIT = [
+  // hz, A10s Pro / A8s Pro, other Armor
+  [24, 1_236_979, 824_653],
+  [30, 989_583, 659_722],
+  [50, 593_750, 395_833],
+  [60, 494_792, 329_861],
+  [120, 247_396, 164_931],
+  [240, 123_698, 82_465],
+];
+
+const within = (got, published) => got / published > 0.98 && got <= published;
+
+console.log('\n10-bit: both of NovaStar\'s columns, and never over either');
+{
+  for (const [hz, a10s, armor] of PUBLISHED_10BIT) {
+    const plain = pixelsPerPortAt(mx30, 10, hz);
+    const pro = pixelsPerPortAt(mx30, 10, hz, 'a10s-pro');
+    check(`${hz} Hz, other Armor: ${n(plain)} against ${n(armor)}`, within(plain, armor),
+      `ratio ${(plain / armor).toFixed(4)}`);
+    check(`${hz} Hz, A10s Pro: ${n(pro)} against ${n(a10s)}`, within(pro, a10s),
+      `ratio ${(pro / a10s).toFixed(4)}`);
+  }
+}
+
+console.log('\nSaying nothing about the cards plans for the ones that cost most');
+{
+  check('no card and a null card are the same',
+    pixelsPerPortAt(mx30, 10, 60) === pixelsPerPortAt(mx30, 10, 60, null));
+  check('and that is the smaller figure',
+    pixelsPerPortAt(mx30, 10, 60) < pixelsPerPortAt(mx30, 10, 60, 'a10s-pro'));
+  check('a card the processor does not offer changes nothing',
+    pixelsPerPortAt(mx30, 10, 60, 'no-such-card') === pixelsPerPortAt(mx30, 10, 60));
+  check('the cards make no difference at 8-bit',
+    pixelsPerPortAt(mx30, 8, 60, 'a10s-pro') === pixelsPerPortAt(mx30, 8, 60));
+  check('10-bit on Armor cards is half of 8-bit, as NovaStar have it',
+    pixelsPerPortAt(mx30, 10, 60) === pixelsPerPortAt(mx30, 8, 60) / 2);
+  check('the choice is offered, cautious one first',
+    receivingCards(mx30).map((c) => c.id).join() === ',a10s-pro', JSON.stringify(receivingCards(mx30)));
+}
+
+console.log('\nThe MX40 Pro\'s sheet adds 12-bit, at 48 bits whatever the card');
+{
+  const mx40 = findProcessor('novastar-mx40-pro');
+  check('12-bit costs 48 bits a pixel', wireBits(mx40, 12) === 48 && wireBits(mx40, 12, 'a10s-pro') === 48);
+  check('so 12-bit is half of 8-bit', pixelsPerPortAt(mx40, 12, 60) === pixelsPerPortAt(mx40, 8, 60) / 2);
+  check('and no better than 10-bit on Armor cards',
+    pixelsPerPortAt(mx40, 12, 60) === pixelsPerPortAt(mx40, 10, 60));
+  // 20 ports share 9M, so the device cap keeps a port under NovaStar's 659,722.
+  for (const [bits, card, published] of [[8, null, 659_722], [10, 'a10s-pro', 494_791], [10, null, 329_861], [12, null, 329_861]]) {
+    const got = pixelsPerPortAt(mx40, bits, 60, card);
+    check(`${bits}-bit${card ? ' A10s Pro' : ''}: ${n(got)} is within the published ${n(published)}`, got <= published);
+  }
+}
+
+console.log('\nEvery NovaStar entry pads; nobody else is assumed to');
+{
+  const nova = PROCESSORS.filter((p) => p.brand === 'NovaStar');
+  check('all of them carry the Armor table', nova.every((p) => wireBits(p, 10) === 48 && wireBits(p, 8) === 24),
+    nova.filter((p) => wireBits(p, 10) !== 48).map((p) => p.id).join(', '));
+  const coex = ['novastar-mx30', 'novastar-mx40-pro', 'novastar-mx2000-pro', 'novastar-mx6000-pro'];
+  check('only the COEX range offers the A10s Pro figure',
+    nova.filter((p) => receivingCards(p).length).map((p) => p.id).sort().join() === coex.sort().join(),
+    nova.filter((p) => receivingCards(p).length).map((p) => p.id).join(', '));
+  const others = PROCESSORS.filter((p) => p.brand !== 'NovaStar');
+  check('the rest send ten bits as ten', others.every((p) => wireBits(p, 10) === 30 && receivingCards(p).length === 0));
+}
+
+console.log('\nBrompton pack tightly, so the straight line is theirs');
 {
   /*
-   * NovaStar publish two endings because the receiving card decides: 32 bits
-   * a pixel on an A10s Pro or A8s Pro, 48 on other Armor cards. The app has
-   * no receiving-card field, so it reads high against both. Asserting the
-   * gap rather than ignoring it means whoever closes it is told to come back
-   * and rewrite this block, instead of finding a test that quietly passes.
+   * Brompton's capacity calculator gives a Gigabit port 252,000,000 divided
+   * by hertz and by bits a channel: 525,000 at 8-bit 60 Hz, 420,000 at
+   * 10-bit, 350,000 at 12. The SX40 is quoted at 12-bit, so the ratios are
+   * checked from there.
    */
-  const got = pixelsPerPortAt(mx30, 10, 60);
-  const a10sPro = 494_792;
-  const otherArmor = 329_861;
-
-  check(`the app says ${n(got)} a port`, got === 520_000);
-  check('which is high against the A10s Pro figure', got > a10sPro);
-  check('and higher still against the other Armor one', got > otherArmor);
-  check('but not by more than the padding can explain',
-    got / a10sPro < 1.1 && got / otherArmor < 1.6,
-    `${(got / a10sPro).toFixed(3)} and ${(got / otherArmor).toFixed(3)}`);
+  const sx40 = findProcessor('brompton-sx40');
+  const port = (bits) => Math.floor(252e6 / (60 * bits));
+  check('the formula gives the figures Brompton quote', port(8) === 525_000 && port(10) === 420_000 && port(12) === 350_000);
+  check('10-bit against 12-bit', Math.abs(signalScale(sx40, 10, 60) - port(10) / port(12)) < 1e-9);
+  check('8-bit against 12-bit', Math.abs(signalScale(sx40, 8, 60) - port(8) / port(12)) < 1e-9);
 }
 
 console.log('\nColour depth and refresh compose');
 {
   check('10-bit at 120 Hz is half of 10-bit at 60 Hz',
-    pixelsPerPortAt(mx30, 10, 120) === pixelsPerPortAt(mx30, 10, 60) / 2);
+    pixelsPerPortAt(mx30, 10, 120) === Math.floor(pixelsPerPortAt(mx30, 10, 60) / 2));
   check('asking for nothing sane does not divide by zero',
     Number.isFinite(signalScale(mx30, 0, 0)) && signalScale(mx30, 0, 0) > 0);
+  check('a depth the table does not cover falls back to three channels', wireBits(mx30, 16) === 48 && wireBits(mx30, 6) === 18);
 }
 
 console.log(`\n${passed} passed, ${failed} failed\n`);

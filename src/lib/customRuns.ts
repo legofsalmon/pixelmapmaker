@@ -162,7 +162,7 @@ export function capacityFor(
 ): RunCapacity {
   if (kind === 'data') {
     const perCabinet = layer.spec.resolution.w * layer.spec.resolution.h;
-    const budget = pixelsPerPortAt(processor, settings.bitDepth, settings.refreshHz);
+    const budget = pixelsPerPortAt(processor, settings.bitDepth, settings.refreshHz, settings.receivingCard);
     const byPixels = Math.max(1, Math.floor(budget / Math.max(1, perCabinet)));
     const byChain = Math.max(1, Math.floor(settings.maxCabinetsPerChain));
     const byPort = processor.maxCabinetsPerPort;

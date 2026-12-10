@@ -34,11 +34,67 @@ export interface Processor {
    */
   baselineBitDepth: number;
   baselineHz: number;
+  /**
+   * What a pixel costs on the wire at each colour depth, where the maker says.
+   * Absent, a pixel is taken to cost exactly its three channels. See
+   * `wireBits`.
+   */
+  wire?: WireFormat;
   /** Null for generic entries and user-defined kit, which are not specs. */
   sourceUrl: string | null;
   note?: string;
   custom?: boolean;
 }
+
+/** Bits one pixel takes on the wire, keyed by colour depth in bits a channel. */
+export type BitsPerPixel = Record<number, number>;
+
+export interface ReceivingCard {
+  id: string;
+  label: string;
+  bitsPerPixel: BitsPerPixel;
+}
+
+export interface WireFormat {
+  bitsPerPixel: BitsPerPixel;
+  /** What to call the cards `bitsPerPixel` describes, when there is a choice. */
+  label?: string;
+  /**
+   * Receiving cards that pack the signal differently. The cost of a colour
+   * depth is settled between the port and the card in the cabinet, so the
+   * same processor carries different amounts depending on what it is driving.
+   */
+  cards?: ReceivingCard[];
+}
+
+/*
+ * NovaStar pad colour that does not fill a byte. Their sheets give the rule
+ * outright, as load x bits x frame rate < 0.95 Gbit: 24 bits a pixel at 8-bit
+ * and 48 at 10 or 12-bit on Armor receiving cards, with the A10s Pro and
+ * A8s Pro packing 10-bit into 32. Published for the MX30 (8 and 10-bit) and
+ * the MX40 Pro (all three); the 12-bit row is the MX40 Pro's.
+ *
+ * The plain table is the cautious one, so it is the default: with nothing
+ * said about the cards, a port is planned at what any Armor card will take.
+ */
+const NOVASTAR_ARMOR: BitsPerPixel = { 8: 24, 10: 48, 12: 48 };
+
+/*
+ * The COEX controllers, where NovaStar publish the A10s Pro figure.
+ */
+const NOVASTAR_COEX: WireFormat = {
+  bitsPerPixel: NOVASTAR_ARMOR,
+  label: 'Other Armor series',
+  cards: [{ id: 'a10s-pro', label: 'A10s Pro / A8s Pro', bitsPerPixel: { 8: 24, 10: 32, 12: 48 } }],
+};
+
+/*
+ * NovaStar's other controllers publish no table by depth. They drive the same
+ * Armor cards over the same Gigabit port, so they are given the same padding
+ * rather than the straight-line figure NovaStar's own sheets contradict — but
+ * not the A10s Pro option, which is only stated for the COEX range.
+ */
+const NOVASTAR_LEGACY: WireFormat = { bitsPerPixel: NOVASTAR_ARMOR };
 
 export const PROCESSORS: Processor[] = [
   {
@@ -81,6 +137,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_LEGACY,
     sourceUrl: 'https://www.novastar.tech/',
     note:
       'Twenty Gigabit Ethernet ports, up to 13 million pixels. Halved in top-and-bottom 3D. '+
@@ -96,6 +153,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_COEX,
     sourceUrl: 'https://www.novastar.tech/',
     note: 'Twenty Gigabit Ethernet ports, load capacity up to 9 million pixels.',
   },
@@ -117,6 +175,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: null,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_COEX,
     sourceUrl:
       'https://oss.novastar.tech/uploads/2025/10/MX30-LED-Display-Controller-Specifications-V1.5.0.pdf',
     note:
@@ -137,6 +196,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_LEGACY,
     sourceUrl: 'https://www.novastar.tech/',
     note: 'Sixteen Gigabit Ethernet ports, loading capacity 4096 × 2160 at 60 Hz.',
   },
@@ -150,6 +210,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_LEGACY,
     sourceUrl: 'https://www.novastar.tech/',
     note: 'Sixteen Gigabit Ethernet ports, loading up to 10.4 million pixels.',
   },
@@ -163,6 +224,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_LEGACY,
     sourceUrl: 'https://www.novastar.tech/',
     note: 'Six Gigabit Ethernet ports, driving up to 3.9 million pixels.',
   },
@@ -176,6 +238,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_LEGACY,
     sourceUrl: 'https://www.novastar.tech/',
     note: 'Four Gigabit Ethernet ports, driving up to 2.6 million pixels.',
   },
@@ -189,6 +252,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_COEX,
     sourceUrl: 'https://www.novastar.tech/',
     note:
       'COEX controller quoted at 35.38 million pixels. Output is by fitted card, so the twenty '
@@ -204,6 +268,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_COEX,
     sourceUrl: 'https://www.novastar.tech/',
     note:
       'Flagship COEX controller quoted at 141 million pixels. Output is by fitted card — 4 x 10G '
@@ -219,6 +284,7 @@ export const PROCESSORS: Processor[] = [
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
+    wire: NOVASTAR_LEGACY,
     sourceUrl: 'https://www.novastar.tech/',
     note: 'Ten Gigabit Ethernet ports, driving up to 6.5 million pixels.',
   },
@@ -259,30 +325,46 @@ export const pixelsPerPort = (p: Processor) => Math.floor(p.totalPixels / Math.m
  * 1,440 bits a second, which is why a Gigabit port carries about 650,000 of
  * them and no more. Both terms are linear and both divide, so asking for more
  * bits or more hertz buys fewer pixels in exact proportion — 8-bit 60 Hz
- * halves going to 8-bit 120 Hz, and loses a fifth going to 10-bit.
+ * halves going to 8-bit 120 Hz, and loses a fifth going to 10-bit, where
+ * the ten bits are sent as ten and not padded out to sixteen.
  *
  * Returned as a multiplier against whatever the manufacturer quoted, rather
  * than as an absolute, so each processor is scaled from its own baseline.
  *
- * The refresh term is exact, but the bit-depth one is optimistic: hardware
- * pads colour that does not fill a byte, so 10-bit costs more on the wire
- * than ten eighths of 8-bit. NovaStar publish both endings for the MX30 —
- * 10-bit runs at 32 bits a pixel on an A10s Pro and 48 on other Armor cards,
- * against the 30 this assumes — and which you get is the receiving card's
- * doing, not the processor's. So a 10-bit port reads high here: about a
- * twentieth over the A10s Pro figure, and some three fifths over the other
- * one. Pinning it down needs a receiving-card field the app does not have
- * yet; until then 10-bit is the number to treat with suspicion.
+ * The refresh term is exact everywhere. The colour-depth one is exact only
+ * where a pixel costs its three channels and nothing more, which is how
+ * Brompton pack it: their own calculator gives a Gigabit port 252 Mbit of
+ * pixels to spend, divided by hertz and by bits a channel. NovaStar pad, so
+ * their processors carry a table of what each depth really costs and that is
+ * used instead; see `wireBits`.
  */
-export function signalScale(p: Processor, bitDepth: number, refreshHz: number) {
-  const bits = Math.max(1, bitDepth);
+export function signalScale(p: Processor, bitDepth: number, refreshHz: number, cardId?: string | null) {
   const hz = Math.max(1, refreshHz);
-  return (p.baselineBitDepth / bits) * (p.baselineHz / hz);
+  return (wireBits(p, p.baselineBitDepth, cardId) / wireBits(p, bitDepth, cardId)) * (p.baselineHz / hz);
+}
+
+/**
+ * Bits one pixel takes on the wire at a colour depth.
+ *
+ * Three channels of that many bits, unless the maker publishes otherwise. A
+ * depth their table does not cover falls back to the same plain sum rather
+ * than to a neighbouring row, so an entry never claims a figure nobody gave.
+ */
+export function wireBits(p: Processor, bitDepth: number, cardId?: string | null) {
+  const depth = Math.max(1, bitDepth);
+  const card = cardId ? p.wire?.cards?.find((c) => c.id === cardId) : undefined;
+  return (card?.bitsPerPixel ?? p.wire?.bitsPerPixel)?.[depth] ?? depth * 3;
+}
+
+/** The receiving cards a processor's capacity depends on, if it depends on any. */
+export function receivingCards(p: Processor) {
+  if (!p.wire?.cards?.length) return [];
+  return [{ id: '', label: p.wire.label ?? 'Standard' }, ...p.wire.cards.map(({ id, label }) => ({ id, label }))];
 }
 
 /** Pixels one port will carry at the chosen colour depth and refresh. */
-export const pixelsPerPortAt = (p: Processor, bitDepth: number, refreshHz: number) =>
-  Math.floor(pixelsPerPort(p) * signalScale(p, bitDepth, refreshHz));
+export const pixelsPerPortAt = (p: Processor, bitDepth: number, refreshHz: number, cardId?: string | null) =>
+  Math.floor(pixelsPerPort(p) * signalScale(p, bitDepth, refreshHz, cardId));
 
 /** Look a processor up across the built-in list and the user's own. */
 export function findProcessor(id: string, custom: Processor[] = []) {
