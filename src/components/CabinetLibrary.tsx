@@ -51,6 +51,11 @@ function CabinetRow({
           <span>{cabinet.cabinet.width} × {cabinet.cabinet.height} mm</span>
           <span>{cabinet.resolution.w} × {cabinet.resolution.h} px</span>
           {cabinet.weightKg != null && <span>{cabinet.weightKg} kg</span>}
+          {cabinet.delisted && (
+            <span className="cab__delisted" title={`${cabinet.brand} no longer list this panel. The figures are the last they published.`}>
+              Delisted
+            </span>
+          )}
         </span>
         <span className="cab__add">+ Add screen</span>
       </button>

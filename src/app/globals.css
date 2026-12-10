@@ -521,6 +521,8 @@ a { color: var(--accent); }
 .cab__title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
 .cab__title em { color: var(--ink-2); font-style: normal; font-size: 11px; }
 .cab__meta { display: flex; flex-wrap: wrap; gap: var(--s2); color: var(--ink-2); font-size: 11px; }
+/* A fact about the panel, not a warning: it is still a perfectly good panel. */
+.cab__delisted { border: 1px solid var(--line-control); border-radius: var(--ds-radius-pill); padding: 0 var(--s2); }
 
 .pill {
   /* A label, not the selection, so it stays neutral: the accent is spoken for. */

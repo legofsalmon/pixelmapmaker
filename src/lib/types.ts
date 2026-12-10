@@ -21,6 +21,11 @@ export interface CabinetSpec {
   maxHanging?: number | null;
   maxStacking?: number | null;
   /**
+   * The maker no longer lists this panel. The figures are the last ones they
+   * published, kept because the panels themselves are still out there.
+   */
+  delisted?: boolean;
+  /**
    * Largest bend the panel's own curve-locks allow at one joint, degrees.
    * No manufacturer in the scraped library publishes it, so this is null on
    * every entry that came from a spec page and the curve check is advisory.
