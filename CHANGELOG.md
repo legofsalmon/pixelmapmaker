@@ -58,6 +58,35 @@ body, so this file is the source and the release is the copy.
   sees — so that is what is shown, with its ratio under it and labelled as
   what it is, since the megapixel figure beside it is the real pixel count.
   Hidden screens do not stretch it. `aspectRatio` also gained its first tests.
+- **What holds the wall up, and who is looking at it, in 3D.** The 3D view
+  now draws the support the Support structure report works out: truss
+  uprights where it puts them, each on its baseplate with a block of
+  ballast that weighs what the report asks for, or a flying beam with a
+  motor and chain at every hang point. A curved wall is assessed as flat in
+  the report, and the view says its uprights are that flat answer laid
+  along the curve. The audience from the Viewing section is marked on the
+  floor, nearest and furthest lines with a viewer at each, and two new views
+  look from a standing viewer's eye in the front and back rows. Unplaced
+  screens now stand at the report's wall height instead of on the floor, so
+  the two agree.
+
+- **A 3D view, with the back of the wall.** "3D view" in the toolbar shows
+  every screen standing on a floor beside a 1.8 m figure. Each cabinet column
+  is a flat box hinged where the curve controls put the joints, so an arc, an
+  L, a U or a box is the shape the plan view and the spec sheet already
+  describe, and the front carries the real pixel map with any test pattern
+  running. Turn it round, or press Back, and the cabinets show their backs:
+  numbered as seen from behind (first column on the right), with every data
+  run, its port and its direction, and every power circuit and its breaker,
+  drawn from the same plan as the pick list and the canvas whether it was
+  generated or drawn by hand. The back always shows the cabling, even with the
+  canvas overlays off. Screens stand where the canvas puts them, converted to
+  metres at each one's own pitch, until you place one by hand: across, toward
+  the audience, off the floor and turned, which is how a side wall angled in
+  is set. That placement is stored with the screen and moves nothing on the
+  pixel map. three.js loads only when the view is first opened, so the editor
+  starts as fast as before.
+
 - **The rest of the studio's design system: type, corners, states and
   motion.** The interface is set in IBM Plex Sans, bundled so it works
   offline, and the numbers that change as you drag (the status bar, the zoom
