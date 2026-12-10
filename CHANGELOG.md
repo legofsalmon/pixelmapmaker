@@ -6,6 +6,16 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **Printing a report gives all of it.** Print / PDF on the specification
+  sheet, the pick list and the support structure report produced one page and
+  stopped, however long the report was: anything past the first screenful was
+  cut without a word. The app's shell is one viewport tall and clips what does
+  not fit, which is right on screen, and the print stylesheet never let go of
+  it, so the browser had a single page's worth to paginate. It does now. A
+  five-screen specification sheet that printed as one page with its last
+  screen, the viewing table and the brightness table missing prints as two
+  with everything on them. Pages also break between table rows instead of
+  through them, and a table that runs over repeats its header.
 - **Aspect ratios lead with the decimal and keep the name.** The status bar
   and the inspector used to give a shape only as a reduced pair — 16:9, 4:3 —
   switching to a decimal just when the pair came out as something nobody says

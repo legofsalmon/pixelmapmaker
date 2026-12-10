@@ -795,8 +795,21 @@ a { color: var(--accent); }
 @media print {
   .no-print, .toolbar, .app__rail, .app__centre, .mobile-tabs { display: none !important; }
   html, body { height: auto; background: #fff; color: #000; }
+  /*
+   * The app shell is one viewport tall and clips what does not fit, which is
+   * right on screen and was the whole of the printing bug: a report is a
+   * child of it, so paper got the first screenful and nothing after. Every
+   * box between the page and the report has to let go of its height and its
+   * clipping, or the browser has only one page's worth to paginate.
+   */
+  .app, .app__body { display: block; height: auto; min-height: 0; overflow: visible; }
   .modal { position: static; background: none; padding: 0; display: block; }
-  .modal__panel { border: 0; max-height: none; max-width: none; background: #fff; }
+  .modal__panel { border: 0; max-height: none; max-width: none; background: #fff; overflow: visible; box-shadow: none; }
+  .sheet__scroll { overflow: visible; }
+  /* Break between rows and sections, not through them. */
+  .sheet__table thead { display: table-header-group; }
+  .sheet__table tr, .stats > div, .verdict, .note { break-inside: avoid; }
+  .sheet__body h3, .sheet__body h4 { break-after: avoid; }
   .sheet__table th, .sheet__table td { border-bottom: 1px solid #ccc; }
   .stats dt, .sheet__sub, .sheet__table small, .note { color: #555; }
   a { color: #000; }
