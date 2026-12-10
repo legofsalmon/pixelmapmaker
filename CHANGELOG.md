@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.8.0
+
 ### Fixed
 
 - **NovaStar ports were planned too full at 10-bit and 12-bit.** The app
