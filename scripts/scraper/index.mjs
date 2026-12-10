@@ -32,7 +32,10 @@ const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../../data/cabinet
 function category(c) {
   const haystack = `${c.series} ${c.model}`.toLowerCase();
   if (/floor|interactive/.test(haystack)) return 'floor';
-  if (/transparent|vanish|mesh|strip/.test(haystack)) return 'transparent';
+  // A name is a guess; a spec sheet that says the panel is solid is not. ROE's
+  // Vanish ST carries the Vanish name and is a closed outdoor panel.
+  const solid = /solid/i.test(c.transparency ?? '');
+  if (!solid && /transparent|vanish|mesh|strip/.test(haystack)) return 'transparent';
   if (c.environment === 'outdoor') return 'outdoor';
   if (c.pixelPitch <= 1.6) return 'fine-pitch';
   return 'rental';

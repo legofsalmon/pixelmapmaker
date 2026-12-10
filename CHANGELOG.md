@@ -6,6 +6,14 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **ROE's Vanish ST is in the panel library.** The V4ST (4.6 mm) and V6ST
+  (6.94 mm), each as the full 1000 × 1000 mm panel and its horizontal half,
+  vertical half and quarter: eight entries, read off ROE's own spec table.
+  They were missing because ROE keep that page at the root of their site
+  rather than with the other products, and the scraper only followed the
+  product index. The series is filed as outdoor rather than transparent: it
+  carries the Vanish name, but ROE list it as a solid panel, and the library
+  now takes a spec sheet's word on that over the name.
 - **Printing a report gives all of it.** Print / PDF on the specification
   sheet, the pick list and the support structure report produced one page and
   stopped, however long the report was: anything past the first screenful was

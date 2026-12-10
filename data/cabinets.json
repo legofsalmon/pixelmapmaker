@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-09-28T16:53:02.638Z",
-  "count": 550,
+  "count": 558,
   "cabinets": [
     {
       "id": "absen-a1021d-1280x960",
@@ -18481,6 +18481,302 @@
       "weightPerM2": 11.8,
       "powerPerM2": 650,
       "category": "transparent"
+    },
+    {
+      "id": "roe-v4st",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V4ST",
+      "pixelPitch": 4.6,
+      "cabinet": {
+        "width": 1000,
+        "height": 1000,
+        "depth": 116
+      },
+      "resolution": {
+        "w": 216,
+        "h": 216
+      },
+      "weightKg": 34.5,
+      "power": {
+        "max": 700,
+        "avg": 350
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": 20,
+      "maxStacking": 6,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 1,
+      "pixelsPerCabinet": 46656,
+      "weightPerM2": 34.5,
+      "powerPerM2": 700,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-v4st-h",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V4ST-H",
+      "pixelPitch": 4.6,
+      "cabinet": {
+        "width": 1000,
+        "height": 500,
+        "depth": 116
+      },
+      "resolution": {
+        "w": 216,
+        "h": 108
+      },
+      "weightKg": 21.5,
+      "power": {
+        "max": 350,
+        "avg": 175
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": null,
+      "maxStacking": 12,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 2,
+      "areaM2": 0.5,
+      "pixelsPerCabinet": 23328,
+      "weightPerM2": 43,
+      "powerPerM2": 700,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-v4st-q",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V4ST-Q",
+      "pixelPitch": 4.6,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 108
+      },
+      "resolution": {
+        "w": 108,
+        "h": 108
+      },
+      "weightKg": 14.5,
+      "power": {
+        "max": 180,
+        "avg": 90
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": null,
+      "maxStacking": 12,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 11664,
+      "weightPerM2": 58,
+      "powerPerM2": 720,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-v4st-v",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V4ST-V",
+      "pixelPitch": 4.6,
+      "cabinet": {
+        "width": 500,
+        "height": 1000,
+        "depth": 103
+      },
+      "resolution": {
+        "w": 108,
+        "h": 216
+      },
+      "weightKg": 22.5,
+      "power": {
+        "max": 350,
+        "avg": 175
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": null,
+      "maxStacking": 6,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 0.5,
+      "areaM2": 0.5,
+      "pixelsPerCabinet": 23328,
+      "weightPerM2": 45,
+      "powerPerM2": 700,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-v6st",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V6ST",
+      "pixelPitch": 6.94,
+      "cabinet": {
+        "width": 1000,
+        "height": 1000,
+        "depth": 116
+      },
+      "resolution": {
+        "w": 144,
+        "h": 144
+      },
+      "weightKg": 34.3,
+      "power": {
+        "max": 700,
+        "avg": 350
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": 20,
+      "maxStacking": 6,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 1,
+      "pixelsPerCabinet": 20736,
+      "weightPerM2": 34.3,
+      "powerPerM2": 700,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-v6st-h",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V6ST-H",
+      "pixelPitch": 6.94,
+      "cabinet": {
+        "width": 1000,
+        "height": 500,
+        "depth": 116
+      },
+      "resolution": {
+        "w": 144,
+        "h": 72
+      },
+      "weightKg": 21.2,
+      "power": {
+        "max": 350,
+        "avg": 175
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": null,
+      "maxStacking": 12,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 2,
+      "areaM2": 0.5,
+      "pixelsPerCabinet": 10368,
+      "weightPerM2": 42.4,
+      "powerPerM2": 700,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-v6st-q",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V6ST-Q",
+      "pixelPitch": 6.94,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 108
+      },
+      "resolution": {
+        "w": 72,
+        "h": 72
+      },
+      "weightKg": 14.3,
+      "power": {
+        "max": 180,
+        "avg": 90
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": null,
+      "maxStacking": 12,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 5184,
+      "weightPerM2": 57.2,
+      "powerPerM2": 720,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-v6st-v",
+      "brand": "ROE Visual",
+      "series": "Vanish ST",
+      "model": "V6ST-V",
+      "pixelPitch": 6.94,
+      "cabinet": {
+        "width": 500,
+        "height": 1000,
+        "depth": 103
+      },
+      "resolution": {
+        "w": 72,
+        "h": 144
+      },
+      "weightKg": 22.2,
+      "power": {
+        "max": 350,
+        "avg": 175
+      },
+      "brightnessNits": 5000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1921 Black",
+      "serviceability": "Rear",
+      "maxHanging": null,
+      "maxStacking": 6,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/vanish-st",
+      "transparency": "Solid",
+      "aspect": 0.5,
+      "areaM2": 0.5,
+      "pixelsPerCabinet": 10368,
+      "weightPerM2": 44.4,
+      "powerPerM2": 700,
+      "category": "outdoor"
     },
     {
       "id": "roe-v8",
