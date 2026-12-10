@@ -245,6 +245,21 @@ async function main() {
   }
   for (const record of kept) if (!byId.has(record.id)) byId.set(record.id, record);
 
+  // A manufacturer taking a panel off their site does not take it out of
+  // anybody's warehouse. Records a refreshed brand no longer lists are carried
+  // over as they were and marked, rather than dropped: the original ROE Carbon
+  // and Jasper went this way while still being some of the most rented panels
+  // there are. The mark comes off again if the page ever returns.
+  const delisted = (before.cabinets ?? []).filter(
+    (c) => replaced.has(c.brand) && !byId.has(c.id)
+  );
+  for (const record of delisted) byId.set(record.id, { ...record, delisted: true });
+  if (delisted.length) {
+    console.log(
+      `\nKept ${delisted.length} delisted: ${delisted.map((c) => `${c.brand} ${c.model}`).join(', ')}`
+    );
+  }
+
   const cabinets = [...byId.values()].sort(
     (a, b) =>
       a.brand.localeCompare(b.brand) ||

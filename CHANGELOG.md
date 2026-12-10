@@ -6,6 +6,15 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **ROE's newer panels, without losing the older ones.** Beryl BR3.9 and its
+  half panel, and the twelve Topaz panels from 1.5 to 2.6 mm, are in the
+  library. Refreshing ROE would also have dropped the original Carbon CB3, CB5
+  and CB8 and the Jasper JA2.6 and JA3.9, because ROE no longer list them. A
+  manufacturer taking a panel off their site does not take it out of anybody's
+  warehouse, so the library now keeps a panel its maker has delisted, marked
+  as such, instead of deleting it. A few existing ROE figures moved with the
+  refresh: the CB3 MKII is now given at 7680 Hz and the Vanish Air VAI at
+  8.7 kg.
 - **ROE's Vanish ST is in the panel library.** The V4ST (4.6 mm) and V6ST
   (6.94 mm), each as the full 1000 × 1000 mm panel and its horizontal half,
   vertical half and quarter: eight entries, read off ROE's own spec table.

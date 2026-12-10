@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-09-28T16:53:02.638Z",
-  "count": 558,
+  "generatedAt": "2026-12-10T15:43:58.909Z",
+  "count": 572,
   "cabinets": [
     {
       "id": "absen-a1021d-1280x960",
@@ -15891,6 +15891,80 @@
       "category": "outdoor"
     },
     {
+      "id": "roe-br3-9",
+      "brand": "ROE Visual",
+      "series": "Beryl",
+      "model": "BR3.9",
+      "pixelPitch": 3.9,
+      "cabinet": {
+        "width": 500,
+        "height": 1000,
+        "depth": 82
+      },
+      "resolution": {
+        "w": 128,
+        "h": 256
+      },
+      "weightKg": 12,
+      "power": {
+        "max": 360,
+        "avg": 180
+      },
+      "brightnessNits": 4000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1415 Black",
+      "serviceability": "Front / Rear",
+      "maxHanging": 10,
+      "maxStacking": 6,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/beryl",
+      "transparency": "Solid",
+      "aspect": 0.5,
+      "areaM2": 0.5,
+      "pixelsPerCabinet": 32768,
+      "weightPerM2": 24,
+      "powerPerM2": 720,
+      "category": "outdoor"
+    },
+    {
+      "id": "roe-br3-9-half",
+      "brand": "ROE Visual",
+      "series": "Beryl",
+      "model": "BR3.9 Half",
+      "pixelPitch": 3.9,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 82
+      },
+      "resolution": {
+        "w": 128,
+        "h": 128
+      },
+      "weightKg": 8,
+      "power": {
+        "max": 180,
+        "avg": 90
+      },
+      "brightnessNits": 4000,
+      "refreshHz": 7680,
+      "ipRating": "IP65",
+      "ledConfig": "SMD 1415 Black",
+      "serviceability": "Front / Rear",
+      "maxHanging": null,
+      "maxStacking": 6,
+      "environment": "outdoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/beryl",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 16384,
+      "weightPerM2": 32,
+      "powerPerM2": 720,
+      "category": "outdoor"
+    },
+    {
       "id": "roe-bm2-matte",
       "brand": "ROE Visual",
       "series": "Black Marble",
@@ -15919,6 +15993,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 46656,
@@ -15955,6 +16030,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 46656,
@@ -15991,6 +16067,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 46656,
@@ -16027,6 +16104,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 16384,
@@ -16063,6 +16141,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 16384,
@@ -16099,6 +16178,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 16384,
@@ -16135,6 +16215,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble-bm5",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.36,
       "pixelsPerCabinet": 10816,
@@ -16171,6 +16252,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble-bm5",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.36,
       "pixelsPerCabinet": 10816,
@@ -16207,6 +16289,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble-interactive-floor",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 46656,
@@ -16243,6 +16326,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-marble-interactive-floor",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.3716,
       "pixelsPerCabinet": 16384,
@@ -16279,6 +16363,7 @@
       "maxStacking": 6,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-quartz",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 32768,
@@ -16315,6 +16400,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-quartz",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 16384,
@@ -16351,6 +16437,7 @@
       "maxStacking": 6,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-quartz",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 23328,
@@ -16387,6 +16474,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-quartz",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 11664,
@@ -16423,6 +16511,7 @@
       "maxStacking": 6,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-quartz",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 12800,
@@ -16459,6 +16548,7 @@
       "maxStacking": null,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-quartz",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 6400,
@@ -16495,6 +16585,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/black-pearl-2v2",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 30976,
@@ -16595,7 +16686,7 @@
         "avg": 300
       },
       "brightnessNits": 4500,
-      "refreshHz": 3840,
+      "refreshHz": 7680,
       "ipRating": "IP65",
       "ledConfig": "SMD 1515 Black",
       "serviceability": "Front / Rear",
@@ -16603,6 +16694,7 @@
       "maxStacking": 5,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/cb-mark2",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.72,
       "pixelsPerCabinet": 51200,
@@ -16631,7 +16723,7 @@
         "avg": 145
       },
       "brightnessNits": 4500,
-      "refreshHz": 3840,
+      "refreshHz": 7680,
       "ipRating": "IP65",
       "ledConfig": "SMD 1515 Black",
       "serviceability": "Front / Rear",
@@ -16639,6 +16731,7 @@
       "maxStacking": 10,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/cb-mark2",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.36,
       "pixelsPerCabinet": 25600,
@@ -16675,6 +16768,7 @@
       "maxStacking": 5,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/cb-mark2",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.72,
       "pixelsPerCabinet": 21632,
@@ -16711,6 +16805,7 @@
       "maxStacking": 10,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/cb-mark2",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.36,
       "pixelsPerCabinet": 10816,
@@ -16747,6 +16842,7 @@
       "maxStacking": 5,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/cb-mark2",
+      "transparency": "23%",
       "aspect": 0.5,
       "areaM2": 0.72,
       "pixelsPerCabinet": 10368,
@@ -16783,6 +16879,7 @@
       "maxStacking": 10,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/cb-mark2",
+      "transparency": "23%",
       "aspect": 1,
       "areaM2": 0.36,
       "pixelsPerCabinet": 5184,
@@ -16824,7 +16921,8 @@
       "pixelsPerCabinet": 51200,
       "weightPerM2": 18.3,
       "powerPerM2": 750,
-      "category": "rental"
+      "category": "rental",
+      "delisted": true
     },
     {
       "id": "roe-cb3-half",
@@ -16860,7 +16958,8 @@
       "pixelsPerCabinet": 25600,
       "weightPerM2": 20.8,
       "powerPerM2": 722,
-      "category": "rental"
+      "category": "rental",
+      "delisted": true
     },
     {
       "id": "roe-cb5",
@@ -16896,7 +16995,8 @@
       "pixelsPerCabinet": 21632,
       "weightPerM2": 19.2,
       "powerPerM2": 694,
-      "category": "outdoor"
+      "category": "outdoor",
+      "delisted": true
     },
     {
       "id": "roe-cb5-half",
@@ -16932,7 +17032,8 @@
       "pixelsPerCabinet": 10816,
       "weightPerM2": 22.1,
       "powerPerM2": 694,
-      "category": "outdoor"
+      "category": "outdoor",
+      "delisted": true
     },
     {
       "id": "roe-cb8",
@@ -16968,7 +17069,8 @@
       "pixelsPerCabinet": 10368,
       "weightPerM2": 17.6,
       "powerPerM2": 597,
-      "category": "outdoor"
+      "category": "outdoor",
+      "delisted": true
     },
     {
       "id": "roe-cb8-half",
@@ -17004,7 +17106,8 @@
       "pixelsPerCabinet": 5184,
       "weightPerM2": 19.6,
       "powerPerM2": 611,
-      "category": "outdoor"
+      "category": "outdoor",
+      "delisted": true
     },
     {
       "id": "roe-cb8-transparent",
@@ -17040,7 +17143,8 @@
       "pixelsPerCabinet": 10368,
       "weightPerM2": 15.1,
       "powerPerM2": 597,
-      "category": "transparent"
+      "category": "transparent",
+      "delisted": true
     },
     {
       "id": "roe-cb8-transparent-half",
@@ -17076,7 +17180,8 @@
       "pixelsPerCabinet": 5184,
       "weightPerM2": 16.7,
       "powerPerM2": 611,
-      "category": "transparent"
+      "category": "transparent",
+      "delisted": true
     },
     {
       "id": "roe-coral-s0-9",
@@ -17107,6 +17212,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/coral-cob",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 230400,
@@ -17143,6 +17249,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/coral-cob",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 129600,
@@ -17179,6 +17286,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/coral-cob",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 82944,
@@ -17215,6 +17323,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/diamond",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 36864,
@@ -17251,6 +17360,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/diamond",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 16384,
@@ -17261,7 +17371,7 @@
     {
       "id": "roe-gp1-9-4-in-1",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP1.9(4 in 1)",
       "pixelPitch": 1.953,
       "cabinet": {
@@ -17287,6 +17397,7 @@
       "maxStacking": 6,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 131072,
@@ -17297,7 +17408,7 @@
     {
       "id": "roe-gp1-9-4-in-1-half",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "Gp1.9(4 in 1)Half",
       "pixelPitch": 1.953,
       "cabinet": {
@@ -17323,6 +17434,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 65536,
@@ -17333,7 +17445,7 @@
     {
       "id": "roe-gp2-6",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP2.6",
       "pixelPitch": 2.604,
       "cabinet": {
@@ -17359,6 +17471,7 @@
       "maxStacking": 6,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 73728,
@@ -17369,7 +17482,7 @@
     {
       "id": "roe-gp2-6-4-in-1",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP2.6 (4 in 1)",
       "pixelPitch": 2.604,
       "cabinet": {
@@ -17395,6 +17508,7 @@
       "maxStacking": 6,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 73728,
@@ -17405,7 +17519,7 @@
     {
       "id": "roe-gp2-6-half",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP2.6 Half",
       "pixelPitch": 2.604,
       "cabinet": {
@@ -17431,6 +17545,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 36864,
@@ -17441,7 +17556,7 @@
     {
       "id": "roe-gp2-6-half-4-in-1",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP2.6 Half (4 in 1)",
       "pixelPitch": 2.604,
       "cabinet": {
@@ -17467,6 +17582,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 36864,
@@ -17477,7 +17593,7 @@
     {
       "id": "roe-gp3-1",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP3.1",
       "pixelPitch": 3.125,
       "cabinet": {
@@ -17503,6 +17619,7 @@
       "maxStacking": 6,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 51200,
@@ -17513,7 +17630,7 @@
     {
       "id": "roe-gp3-1-half",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP3.1 Half",
       "pixelPitch": 3.125,
       "cabinet": {
@@ -17539,6 +17656,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 25600,
@@ -17549,7 +17667,7 @@
     {
       "id": "roe-gp3-9",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP3.9",
       "pixelPitch": 3.91,
       "cabinet": {
@@ -17575,6 +17693,7 @@
       "maxStacking": 6,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 32768,
@@ -17585,7 +17704,7 @@
     {
       "id": "roe-gp3-9-half",
       "brand": "ROE Visual",
-      "series": "Graphite",
+      "series": "Graphite Series",
       "model": "GP3.9 Half",
       "pixelPitch": 3.91,
       "cabinet": {
@@ -17611,6 +17730,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/graphite",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 16384,
@@ -17647,6 +17767,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/sierra",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 129600,
@@ -17683,6 +17804,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/sierra",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 82944,
@@ -17719,6 +17841,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/sierra",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 82944,
@@ -17755,6 +17878,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/denali",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 331776,
@@ -17791,6 +17915,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/denali",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 230400,
@@ -17827,6 +17952,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/denali",
+      "transparency": "Solid",
       "aspect": 1.7778,
       "areaM2": 0.2025,
       "pixelsPerCabinet": 129600,
@@ -17868,7 +17994,8 @@
       "pixelsPerCabinet": 73728,
       "weightPerM2": 28.3,
       "powerPerM2": 680,
-      "category": "rental"
+      "category": "rental",
+      "delisted": true
     },
     {
       "id": "roe-ja2-6-half",
@@ -17904,7 +18031,8 @@
       "pixelsPerCabinet": 36864,
       "weightPerM2": 30,
       "powerPerM2": 760,
-      "category": "rental"
+      "category": "rental",
+      "delisted": true
     },
     {
       "id": "roe-ja3-9",
@@ -17940,7 +18068,8 @@
       "pixelsPerCabinet": 32768,
       "weightPerM2": 28.3,
       "powerPerM2": 680,
-      "category": "rental"
+      "category": "rental",
+      "delisted": true
     },
     {
       "id": "roe-ja3-9-half",
@@ -17976,7 +18105,8 @@
       "pixelsPerCabinet": 16384,
       "weightPerM2": 30,
       "powerPerM2": 640,
-      "category": "rental"
+      "category": "rental",
+      "delisted": true
     },
     {
       "id": "roe-mr1-5",
@@ -18007,6 +18137,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 204800,
@@ -18043,6 +18174,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 102400,
@@ -18079,6 +18211,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 65536,
@@ -18115,6 +18248,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 131072,
@@ -18151,6 +18285,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 65536,
@@ -18187,6 +18322,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 73728,
@@ -18223,6 +18359,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 36864,
@@ -18259,6 +18396,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 32768,
@@ -18295,11 +18433,456 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/meru",
+      "transparency": "Solid",
       "aspect": 1,
       "areaM2": 0.25,
       "pixelsPerCabinet": 16384,
       "weightPerM2": 29.6,
       "powerPerM2": 460,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp-c1-5",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP-C1.5",
+      "pixelPitch": 1.56,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 108
+      },
+      "resolution": {
+        "w": 320,
+        "h": 320
+      },
+      "weightKg": 8.5,
+      "power": {
+        "max": 160,
+        "avg": 80
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "4 in 1 common cathode",
+      "serviceability": "Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 102400,
+      "weightPerM2": 34,
+      "powerPerM2": 640,
+      "category": "fine-pitch"
+    },
+    {
+      "id": "roe-tp1-5",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP1.5",
+      "pixelPitch": 1.56,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 73
+      },
+      "resolution": {
+        "w": 320,
+        "h": 320
+      },
+      "weightKg": 8.16,
+      "power": {
+        "max": 160,
+        "avg": 80
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "4 in 1 common cathode",
+      "serviceability": "Front / Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 102400,
+      "weightPerM2": 32.6,
+      "powerPerM2": 640,
+      "category": "fine-pitch"
+    },
+    {
+      "id": "roe-tp-b1-9",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP-B1.9",
+      "pixelPitch": 1.95,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 72.19
+      },
+      "resolution": {
+        "w": 256,
+        "h": 256
+      },
+      "weightKg": 8.9,
+      "power": {
+        "max": 140,
+        "avg": 70
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "4 in 1 common anode",
+      "serviceability": "Front / Rear",
+      "maxHanging": 16,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 65536,
+      "weightPerM2": 35.6,
+      "powerPerM2": 560,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp-c1-9",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP-C1.9",
+      "pixelPitch": 1.95,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 108
+      },
+      "resolution": {
+        "w": 256,
+        "h": 256
+      },
+      "weightKg": 8.5,
+      "power": {
+        "max": 140,
+        "avg": 70
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "4 in 1 common anode",
+      "serviceability": "Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 65536,
+      "weightPerM2": 34,
+      "powerPerM2": 560,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp1-9",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP1.9",
+      "pixelPitch": 1.95,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 73
+      },
+      "resolution": {
+        "w": 256,
+        "h": 256
+      },
+      "weightKg": 8.3,
+      "power": {
+        "max": 140,
+        "avg": 70
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "4 in 1 common anode",
+      "serviceability": "Front / Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 65536,
+      "weightPerM2": 33.2,
+      "powerPerM2": 560,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp1-9-smd",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP1.9 SMD",
+      "pixelPitch": 1.95,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 73
+      },
+      "resolution": {
+        "w": 256,
+        "h": 256
+      },
+      "weightKg": 8.3,
+      "power": {
+        "max": 160,
+        "avg": 80
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "SMD 1212 Black",
+      "serviceability": "Front / Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 65536,
+      "weightPerM2": 33.2,
+      "powerPerM2": 640,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp-b2-2",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP-B2.2",
+      "pixelPitch": 2.23,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 72.19
+      },
+      "resolution": {
+        "w": 224,
+        "h": 224
+      },
+      "weightKg": 9.08,
+      "power": {
+        "max": 160,
+        "avg": 80
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "SMD 1212 Black",
+      "serviceability": "Front / Rear",
+      "maxHanging": 16,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 50176,
+      "weightPerM2": 36.3,
+      "powerPerM2": 640,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp-c2-2",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP-C2.2",
+      "pixelPitch": 2.23,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 108
+      },
+      "resolution": {
+        "w": 224,
+        "h": 224
+      },
+      "weightKg": 8.4,
+      "power": {
+        "max": 160,
+        "avg": 80
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "SMD 1212 Black",
+      "serviceability": "Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 50176,
+      "weightPerM2": 33.6,
+      "powerPerM2": 640,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp2-2",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP2.2",
+      "pixelPitch": 2.23,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 73
+      },
+      "resolution": {
+        "w": 224,
+        "h": 224
+      },
+      "weightKg": 8,
+      "power": {
+        "max": 160,
+        "avg": 80
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "SMD 1212 Black",
+      "serviceability": "Front / Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 50176,
+      "weightPerM2": 32,
+      "powerPerM2": 640,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp-b2-6",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP-B2.6",
+      "pixelPitch": 2.604,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 72.19
+      },
+      "resolution": {
+        "w": 192,
+        "h": 192
+      },
+      "weightKg": 9.08,
+      "power": {
+        "max": 140,
+        "avg": 70
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "SMD 1515 Black",
+      "serviceability": "Front / Rear",
+      "maxHanging": 16,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 36864,
+      "weightPerM2": 36.3,
+      "powerPerM2": 560,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp-c2-6",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP-C2.6",
+      "pixelPitch": 2.604,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 108
+      },
+      "resolution": {
+        "w": 192,
+        "h": 192
+      },
+      "weightKg": 8.3,
+      "power": {
+        "max": 140,
+        "avg": 70
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "SMD 1515 Black",
+      "serviceability": "Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 36864,
+      "weightPerM2": 33.2,
+      "powerPerM2": 560,
+      "category": "rental"
+    },
+    {
+      "id": "roe-tp2-6",
+      "brand": "ROE Visual",
+      "series": "Topaz",
+      "model": "TP2.6",
+      "pixelPitch": 2.604,
+      "cabinet": {
+        "width": 500,
+        "height": 500,
+        "depth": 73
+      },
+      "resolution": {
+        "w": 192,
+        "h": 192
+      },
+      "weightKg": 8,
+      "power": {
+        "max": 140,
+        "avg": 70
+      },
+      "brightnessNits": 1500,
+      "refreshHz": 7680,
+      "ipRating": "IP40",
+      "ledConfig": "SMD 1515 Black",
+      "serviceability": "Front / Rear",
+      "maxHanging": 20,
+      "maxStacking": 12,
+      "environment": "indoor",
+      "sourceUrl": "https://www.roevisual.com/en/products/topaz-series",
+      "transparency": "Solid",
+      "aspect": 1,
+      "areaM2": 0.25,
+      "pixelsPerCabinet": 36864,
+      "weightPerM2": 32,
+      "powerPerM2": 560,
       "category": "rental"
     },
     {
@@ -18331,6 +18914,7 @@
       "maxStacking": 6,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/vanish",
+      "transparency": "35%",
       "aspect": 1,
       "areaM2": 1,
       "pixelsPerCabinet": 30976,
@@ -18367,6 +18951,7 @@
       "maxStacking": 6,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/vanish",
+      "transparency": "62%",
       "aspect": 1,
       "areaM2": 1,
       "pixelsPerCabinet": 12544,
@@ -18403,6 +18988,7 @@
       "maxStacking": null,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/vanish-acoustics",
+      "transparency": "23%",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 73728,
@@ -18413,7 +18999,7 @@
     {
       "id": "roe-vai",
       "brand": "ROE Visual",
-      "series": "Vanish Air Rental",
+      "series": "Vanish Air Rental Series",
       "model": "VAI",
       "pixelPitch": 6.94,
       "cabinet": {
@@ -18425,7 +19011,7 @@
         "w": 144,
         "h": 144
       },
-      "weightKg": 8.6,
+      "weightKg": 8.7,
       "power": {
         "max": 650,
         "avg": 325
@@ -18438,18 +19024,19 @@
       "maxHanging": 20,
       "maxStacking": 6,
       "environment": "indoor",
-      "sourceUrl": "https://www.roevisual.com/en/products/vanish-air-rental",
+      "sourceUrl": "https://www.roevisual.com/en/products/vanish-air-rental-series",
+      "transparency": "49%",
       "aspect": 1,
       "areaM2": 1,
       "pixelsPerCabinet": 20736,
-      "weightPerM2": 8.6,
+      "weightPerM2": 8.7,
       "powerPerM2": 650,
       "category": "transparent"
     },
     {
       "id": "roe-vao",
       "brand": "ROE Visual",
-      "series": "Vanish Air Rental",
+      "series": "Vanish Air Rental Series",
       "model": "VAO",
       "pixelPitch": 6.94,
       "cabinet": {
@@ -18474,7 +19061,8 @@
       "maxHanging": 20,
       "maxStacking": 6,
       "environment": "outdoor",
-      "sourceUrl": "https://www.roevisual.com/en/products/vanish-air-rental",
+      "sourceUrl": "https://www.roevisual.com/en/products/vanish-air-rental-series",
+      "transparency": "44%",
       "aspect": 1,
       "areaM2": 1,
       "pixelsPerCabinet": 20736,
@@ -18807,6 +19395,7 @@
       "maxStacking": 12,
       "environment": "indoor",
       "sourceUrl": "https://www.roevisual.com/en/products/vanish-v8",
+      "transparency": "60%",
       "aspect": 2,
       "areaM2": 0.5,
       "pixelsPerCabinet": 6272,
@@ -18843,6 +19432,7 @@
       "maxStacking": 6,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/vanish-8-touring",
+      "transparency": "50%",
       "aspect": 1,
       "areaM2": 1,
       "pixelsPerCabinet": 12544,
@@ -18879,6 +19469,7 @@
       "maxStacking": 12,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/vanish-8-touring",
+      "transparency": "41%",
       "aspect": 2,
       "areaM2": 0.5,
       "pixelsPerCabinet": 6272,
@@ -18915,6 +19506,7 @@
       "maxStacking": 6,
       "environment": "outdoor",
       "sourceUrl": "https://www.roevisual.com/en/products/vanish-8-touring",
+      "transparency": "35%",
       "aspect": 0.5,
       "areaM2": 0.5,
       "pixelsPerCabinet": 6272,
