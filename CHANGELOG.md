@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.9.0
+
 ### Added
 
 - **Screen names and pixel sizes on PNG exports.** A new option writes each
