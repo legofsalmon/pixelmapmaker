@@ -223,6 +223,10 @@ export default function Toolbar({
             <input type="checkbox" checked={canvas.maskOutsideScreens} onChange={(e) => setCanvas({ maskOutsideScreens: e.target.checked })} />
             <span>Dim outside the screens</span>
           </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={!!canvas.showScreenInfo} onChange={(e) => setCanvas({ showScreenInfo: e.target.checked })} />
+            <span>Screen names and pixel sizes</span>
+          </label>
           <label className="field">
             <span>Palette</span>
             <select className="input" value={paletteId} onChange={(e) => setPalette(e.target.value)}>
@@ -297,6 +301,12 @@ export default function Toolbar({
             items={[
               { label: 'Export PNG', hint: 'opaque background', disabled: !!busy || !hasScreens, onSelect: () => withBusy(PNG, () => exportCanvasPng(name, canvas, layers, false, overlays)) },
               { label: 'Export PNG with alpha', hint: 'transparent background', disabled: !!busy || !hasScreens, onSelect: () => withBusy(PNG, () => exportCanvasPng(name, canvas, layers, true, overlays)) },
+              {
+                label: canvas.showScreenInfo ? 'Remove screen names and sizes' : 'Add screen names and sizes',
+                hint: canvas.showScreenInfo ? 'now written on each screen' : 'written on each screen',
+                separated: true,
+                onSelect: () => setCanvas({ showScreenInfo: !canvas.showScreenInfo }),
+              },
             ]}
           />
         </div>

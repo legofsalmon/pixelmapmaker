@@ -155,6 +155,8 @@ export interface CanvasSettings {
   showCanvasGuides: boolean;
   /** Dim everything outside the union of all layers. */
   maskOutsideScreens: boolean;
+  /** Write each screen's name and pixel size on it, in the view and in exports. */
+  showScreenInfo?: boolean;
   showRuler: boolean;
 }
 

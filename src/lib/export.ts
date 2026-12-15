@@ -61,7 +61,9 @@ export async function exportLayerPng(
   layer: Layer,
   background: string,
   transparent: boolean,
-  overlays?: RunOverlays
+  overlays?: RunOverlays,
+  /** Write the screen's name and pixel size on it. */
+  screenInfo = false
 ) {
   const rect = layerRect(layer);
   const { canvas, ctx } = makeCanvas(rect.width, rect.height);
@@ -74,7 +76,8 @@ export async function exportLayerPng(
     overlays?.runLengths.get(layer.id),
     overlays?.runLabels.get(layer.id),
     overlays?.powerLengths.get(layer.id),
-    overlays?.powerLabels.get(layer.id)
+    overlays?.powerLabels.get(layer.id),
+    screenInfo
   );
   download(await toBlob(canvas), `${safe(layer.name)}_${rect.width}x${rect.height}.png`);
 }

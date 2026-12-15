@@ -168,6 +168,7 @@ const initialCanvas: Project['canvas'] = {
   background: '#0b0d12',
   showCanvasGuides: false,
   maskOutsideScreens: false,
+  showScreenInfo: false,
   showRuler: true,
   effectScope: 'canvas',
 };

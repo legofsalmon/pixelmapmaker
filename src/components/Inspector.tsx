@@ -39,6 +39,7 @@ export default function Inspector() {
   const updateLayer = useEditor((s) => s.updateLayer);
   const commit = useEditor((s) => s.commit);
   const canvasBackground = useEditor((s) => s.canvas.background);
+  const screenInfo = useEditor((s) => !!s.canvas.showScreenInfo);
   const overlays = useRunOverlays();
 
   const layer = layers.find((l) => l.id === selectedIds[0]);
@@ -333,10 +334,10 @@ export default function Inspector() {
         </details>
 
         <div className="btn-row">
-          <button className="btn" type="button" onClick={() => exportLayerPng(layer, canvasBackground, false, overlays)}>
+          <button className="btn" type="button" onClick={() => exportLayerPng(layer, canvasBackground, false, overlays, screenInfo)}>
             Export this screen
           </button>
-          <button className="btn btn--secondary" type="button" onClick={() => exportLayerPng(layer, canvasBackground, true, overlays)}>
+          <button className="btn btn--secondary" type="button" onClick={() => exportLayerPng(layer, canvasBackground, true, overlays, screenInfo)}>
             Transparent
           </button>
         </div>

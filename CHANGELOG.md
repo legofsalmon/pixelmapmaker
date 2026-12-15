@@ -6,7 +6,17 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+
+- **Screen names and pixel sizes on PNG exports.** A new option writes each
+  screen's name and its size in pixels on the map: "Add screen names and
+  sizes" in the export menu, or "Screen names and pixel sizes" under View.
+  It applies to the whole-canvas export and to "Export this screen", and
+  the canvas shows the same labels so the export holds no surprises. Small
+  screens are handled in steps: a wide, shallow strip gets the name and size
+  on one line; a screen too small to hold its label has it placed beside the
+  screen in empty canvas; failing that the name is shortened, then only the
+  size is written, and a screen too small for even that is left clean.
 
 ## 0.8.0
 

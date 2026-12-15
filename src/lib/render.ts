@@ -13,6 +13,7 @@ import {
 import { contrastInk, shade } from './palettes';
 import { CHROME } from './chrome';
 import { drawEffect, type EffectSettings } from './effects';
+import { layoutScreenInfo, type InfoScreen } from './screenInfo';
 
 export interface RenderOptions {
   /** Draw editor-only affordances (selection, handles, guides). */
@@ -666,6 +667,40 @@ function drawLayerLabel(ctx: CanvasRenderingContext2D, layer: Layer) {
   ctx.restore();
 }
 
+/**
+ * Each screen's name and pixel size, as a pill on the screen or beside it.
+ *
+ * Drawn last and over everything, test pattern included: it is an annotation
+ * on the map, not part of the picture the wall shows.
+ */
+function drawScreenInfo(ctx: CanvasRenderingContext2D, screens: InfoScreen[], bounds: Rect) {
+  ctx.save();
+  const FONT = 'ui-sans-serif, system-ui, sans-serif';
+  // Measured once at a round size and scaled, since width is linear in it.
+  ctx.font = `700 100px ${FONT}`;
+  const badges = layoutScreenInfo(screens, bounds, (text, size) => (ctx.measureText(text).width * size) / 100);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const { lines, fontSize, box } of badges.values()) {
+    ctx.fillStyle = 'rgba(8,10,16,0.92)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = Math.max(1, fontSize * 0.05);
+    ctx.beginPath();
+    ctx.roundRect(box.x, box.y, box.width, box.height, fontSize * 0.3);
+    ctx.fill();
+    ctx.stroke();
+    lines.forEach((line, i) => {
+      // The name carries the weight; the size under it is the quieter line.
+      ctx.font = `${i === 0 ? 700 : 500} ${fontSize}px ${FONT}`;
+      ctx.fillStyle = i === 0 ? '#ffffff' : 'rgba(255,255,255,0.86)';
+      ctx.fillText(line, box.x + box.width / 2, box.y + box.height / 2 + (i - (lines.length - 1) / 2) * fontSize * 1.2);
+    });
+  }
+  ctx.restore();
+}
+
+const infoScreen = (layer: Layer, rect = layerRect(layer)): InfoScreen => ({ id: layer.id, name: layer.name, rect });
+
 function drawMask(ctx: CanvasRenderingContext2D, canvas: CanvasSettings, layers: Layer[]) {
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,0.72)';
@@ -816,6 +851,9 @@ export function renderProject(
 
   if (canvas.maskOutsideScreens) drawMask(ctx, canvas, visible);
   if (canvas.showCanvasGuides) drawCanvasGuides(ctx, canvas, hairline);
+  if (canvas.showScreenInfo) {
+    drawScreenInfo(ctx, visible.map((l) => infoScreen(l)), { x: 0, y: 0, width: canvas.width, height: canvas.height });
+  }
 
   if (!chrome) return;
 
@@ -850,7 +888,8 @@ export function renderLayerAlone(
   runLength?: number,
   runLabels?: string[],
   powerLength?: number,
-  powerLabels?: string[]
+  powerLabels?: string[],
+  screenInfo = false
 ) {
   const rect = layerRect(layer);
   ctx.save();
@@ -873,6 +912,10 @@ export function renderLayerAlone(
   if (logo) drawLogo(ctx, layer, logo, 0);
   drawLayerLabel(ctx, layer);
   ctx.restore();
+  if (screenInfo) {
+    const own = { x: 0, y: 0, width: rect.width, height: rect.height };
+    drawScreenInfo(ctx, [infoScreen(layer, own)], own);
+  }
 }
 
 export { contentBounds };
