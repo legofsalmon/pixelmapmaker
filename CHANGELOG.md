@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.10.0
+
 ### Fixed
 
 - **MX40 Pro ports were sized at 450,000 pixels instead of 659,722.** A
