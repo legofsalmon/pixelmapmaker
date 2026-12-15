@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.10.1
+
 ### Fixed
 
 - **Maps saved in the browser could not be found from File → Open.** Open
