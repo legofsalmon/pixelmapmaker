@@ -4,6 +4,8 @@ import { useMemo } from 'react';
 import { useEditor } from '@/state/store';
 import { planForLayer } from '@/lib/curve';
 import { CF_PRESETS, TRUSS_PRESETS, supportForProject, type SupportMode } from '@/lib/support';
+import { sharedTrusses } from '@/lib/sharedTruss';
+import { canvasPlacements, placementFor, wallSolid } from '@/lib/stage';
 import NumberInput from './NumberInput';
 import Dialog from './Dialog';
 
@@ -37,6 +39,16 @@ export default function SupportPanel({ onClose }: { onClose: () => void }) {
   const setSupport = useEditor((s) => s.setSupport);
 
   const results = useMemo(() => supportForProject(layers, support), [layers, support]);
+  /*
+   * Which screens stand in line is a question about where they are on the
+   * stage, so it is read from the same placements the 3D view draws: a screen
+   * turned or set upstage there drops off the shared truss here.
+   */
+  const trusses = useMemo(() => {
+    const fromCanvas = canvasPlacements(layers, support.wallBottom);
+    return sharedTrusses(layers, layers.map((l) => wallSolid(l, placementFor(l, fromCanvas))), support);
+  }, [layers, support]);
+  const onShared = useMemo(() => new Set(trusses.flatMap((t) => t.walls.map((w) => w.layerId))), [trusses]);
   const mode = MODES.find((m) => m.value === support.mode)!;
   const ballasted = support.mode !== 'hanging';
 
@@ -147,10 +159,59 @@ export default function SupportPanel({ onClose }: { onClose: () => void }) {
                     <NumberInput step="0.5" min={0.5} value={support.maxPointSpacing}
                       onChange={(maxPointSpacing) => setSupport({ maxPointSpacing })} />
                   </label>
+                  <label className="checkbox">
+                    <input type="checkbox" checked={support.shareTruss}
+                      onChange={(e) => setSupport({ shareTruss: e.target.checked })} />
+                    <span>Screens in line share one truss</span>
+                  </label>
+                  {support.shareTruss && (
+                    <>
+                      <label className="field">
+                        <span>Join across gaps up to (m)</span>
+                        <NumberInput step="0.5" min={0} value={support.shareTrussMaxGap}
+                          onChange={(shareTrussMaxGap) => setSupport({ shareTrussMaxGap })} />
+                      </label>
+                      <label className="field">
+                        <span>Truss</span>
+                        <select
+                          className="input"
+                          value={support.trussDepth}
+                          onChange={(e) => {
+                            const preset = TRUSS_PRESETS.find((p) => p.depth === Number(e.target.value));
+                            if (preset) setSupport({ trussDepth: preset.depth!, trussLinearMass: preset.value });
+                          }}
+                        >
+                          {TRUSS_PRESETS.map((p) => (
+                            <option key={p.label} value={p.depth}>{p.label} · {p.value} kg/m</option>
+                          ))}
+                        </select>
+                      </label>
+                    </>
+                  )}
                 </>
               )}
             </div>
           </section>
+
+          {trusses.map((t) => (
+            <section key={t.id} className="support-result">
+              <h4>{t.walls.map((w) => w.name).join(' + ')} — one truss, {t.lengthM.toFixed(2)} m</h4>
+              <dl className="stats stats--wide">
+                <div><dt>Hang points</dt><dd>{t.points.length}</dd></div>
+                <div><dt>Worst point</dt><dd>{kg(t.maxPointLoadKg)}</dd></div>
+                <div><dt>Screens</dt><dd>{kg(t.screenMassKg)}</dd></div>
+                <div><dt>Truss</dt><dd>{kg(t.trussMassKg)}</dd></div>
+                <div><dt>Total flown</dt><dd>{kg(t.totalMassKg)}</dd></div>
+              </dl>
+              <p className="note">
+                Point loads, left to right as the audience sees it:{' '}
+                {t.points.map((p) => kg(p.loadKg)).join(', ')}. Each point is given the truss and
+                screen between the midpoints to its neighbours, which is a first pass and not a
+                beam analysis.
+              </p>
+              {t.warnings.map((w, i) => <p key={i} className="note note--warn">{w}</p>)}
+            </section>
+          ))}
 
           {results.map((r) => (
             <section key={r.layerId} className="support-result">
@@ -195,7 +256,20 @@ export default function SupportPanel({ onClose }: { onClose: () => void }) {
                 </>
               )}
 
-              {r.hanging && (
+              {r.hanging && onShared.has(r.layerId) && (
+                <>
+                  <dl className="stats stats--wide">
+                    <div><dt>Hangs from</dt><dd>the shared truss above</dd></div>
+                    <div><dt>Total mass</dt><dd>{kg(r.hanging.totalMassKg)}</dd></div>
+                    <div><dt>Panels per column</dt><dd>{r.hanging.panelsPerColumn}</dd></div>
+                  </dl>
+                  {r.hanging.warnings
+                    .filter((w) => !w.startsWith('Point capacity'))
+                    .map((w, i) => <p key={i} className="note note--warn">{w}</p>)}
+                </>
+              )}
+
+              {r.hanging && !onShared.has(r.layerId) && (
                 <>
                   <dl className="stats stats--wide">
                     <div><dt>Hang points</dt><dd>{r.hanging.points}</dd></div>

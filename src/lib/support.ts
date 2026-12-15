@@ -37,6 +37,10 @@ export interface SupportSettings {
   pointCapacityKg: number;
   /** Hanging mode: how far apart hang points may sit, metres. */
   maxPointSpacing: number;
+  /** Flown screens standing in one line hang from one truss instead of one each. */
+  shareTruss: boolean;
+  /** How far apart two screens in line may be and still share it, metres. */
+  shareTrussMaxGap: number;
 }
 
 export const DEFAULT_SUPPORT: SupportSettings = {
@@ -57,6 +61,8 @@ export const DEFAULT_SUPPORT: SupportSettings = {
   maxLoadPerUpright: 500,
   pointCapacityKg: 500,
   maxPointSpacing: 3,
+  shareTruss: true,
+  shareTrussMaxGap: 3,
 };
 
 export interface HangingResult {

@@ -16,6 +16,7 @@
 import type { AudienceSettings } from './viewing';
 import type { SupportResult, SupportSettings } from './support';
 import type { WallSolid } from './stage';
+import type { SharedTruss } from './sharedTruss';
 
 export interface Upright {
   /** Centre of the upright on the floor. */
@@ -81,9 +82,59 @@ export function alongWall(solid: WallSolid, distance: number) {
 const developedWidth = (solid: WallSolid) =>
   solid.columns.reduce((sum, c) => sum + Math.hypot(c.front[1][0] - c.front[0][0], c.front[1][2] - c.front[0][2]), 0);
 
-export function rigForWall(solid: WallSolid, result: SupportResult, settings: SupportSettings): WallRig {
+/** One truss flown across several screens: the beam, its points, and each screen's pickups. */
+export interface SharedRig {
+  id: string;
+  start: [number, number];
+  end: [number, number];
+  angle: number;
+  beamHeight: number;
+  /** Where the truss is picked up from the roof. */
+  points: Array<{ x: number; z: number; loadKg: number }>;
+  /** Where each screen hangs off the truss. */
+  drops: Array<{ x: number; z: number; wallTop: number }>;
+}
+
+/**
+ * Where a shared truss and everything on it goes. The truss clears the
+ * tallest screen by a metre, so a shorter screen beside it hangs on longer
+ * drops from the same beam.
+ */
+export function rigForSharedTruss(truss: SharedTruss, solids: WallSolid[]): SharedRig {
+  const drops: SharedRig['drops'] = [];
+  for (const wall of truss.walls) {
+    const solid = solids.find((s) => s.layerId === wall.layerId);
+    if (!solid) continue;
+    const width = developedWidth(solid);
+    const depth = solid.depthMm / 1000;
+    const inset = Math.min(0.25, width / 4);
+    const n = Math.max(2, Math.ceil(width / 2) + 1);
+    for (let i = 0; i < n; i++) {
+      const p = alongWall(solid, inset + (i * (width - 2 * inset)) / (n - 1));
+      drops.push({ x: p.x - (p.nx * depth) / 2, z: p.z - (p.nz * depth) / 2, wallTop: wall.top });
+    }
+  }
+  return {
+    id: truss.id,
+    start: truss.start,
+    end: truss.end,
+    angle: truss.angle,
+    beamHeight: truss.top + 1,
+    points: truss.points,
+    drops,
+  };
+}
+
+export function rigForWall(
+  solid: WallSolid,
+  result: SupportResult,
+  settings: SupportSettings,
+  /** True when this screen hangs from a truss it shares, which is drawn on its own. */
+  shared = false
+): WallRig {
   const rig: WallRig = { layerId: solid.layerId, uprights: [], hangPoints: [], beamHeight: null };
   if (result.unavailable) return { ...rig, unavailable: result.unavailable };
+  if (shared && result.hanging) return rig;
 
   const width = developedWidth(solid);
   const depth = solid.depthMm / 1000;

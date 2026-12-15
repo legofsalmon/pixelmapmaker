@@ -20,6 +20,17 @@ body, so this file is the source and the release is the copy.
 
 ### Added
 
+- **Flown screens in line share one truss.** With Support set to
+  "Hanging / flown", screens standing in one line are now hung from a single
+  truss instead of one each. The report gives the truss length and weight,
+  the number of hang points along it, and the load on every point, checking
+  the worst one against the point capacity. Screens join when they face the
+  same way on the same line and the gap between them is within "Join across
+  gaps up to" (3 m to start with); a screen turned, set upstage, curved or
+  without a published weight keeps its own. The 3D view draws the one truss
+  with each screen hanging from it. It is on by default, so **existing flown
+  projects with screens in line will show different point counts and
+  loads**; untick "Screens in line share one truss" for the old behaviour.
 - **Longest chain can be set where chains are drawn.** The hand-cabling
   section of a screen's settings now has the "Longest chain" input beside
   the data chains it limits. It is the same setting as the one on the pick

@@ -21,7 +21,8 @@ import {
 } from '@/lib/stage';
 import { loadLayerLogos } from '@/lib/logos';
 import { supportForLayer } from '@/lib/support';
-import { audienceZone, rigForWall, type AudienceZone, type WallRig } from '@/lib/rig';
+import { audienceZone, rigForSharedTruss, rigForWall, type AudienceZone, type SharedRig, type WallRig } from '@/lib/rig';
+import { sharedTrusses } from '@/lib/sharedTruss';
 import { prefersReducedMotion } from '@/lib/motion';
 import { CHROME } from '@/lib/chrome';
 import type { Layer, StagePlacement } from '@/lib/types';
@@ -242,6 +243,28 @@ function rigObjects(rig: WallRig, trussSize: number, plate: { width: number; dep
   return group;
 }
 
+/** One truss across several screens: the beam, the points it flies from, and each screen's drops. */
+function sharedRigObjects(rig: SharedRig) {
+  const group = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.45, metalness: 0.5 });
+  const chain = (x: number, z: number, from: number, to: number) => {
+    if (to - from <= 0.01) return;
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, to - from, 6), steel);
+    mesh.position.set(x, (from + to) / 2, z);
+    group.add(mesh);
+  };
+  const beam = rig.beamHeight;
+  const length = Math.hypot(rig.end[0] - rig.start[0], rig.end[1] - rig.start[1]);
+  group.add(box(length, 0.3, 0.3, STEEL, (rig.start[0] + rig.end[0]) / 2, beam, (rig.start[1] + rig.end[1]) / 2, rig.angle));
+  // The truss is picked up from above; the screens hang below it.
+  for (const p of rig.points) {
+    group.add(box(0.28, 0.32, 0.28, MOTOR, p.x, beam + 0.33, p.z, rig.angle));
+    chain(p.x, p.z, beam + 0.49, beam + 1.6);
+  }
+  for (const d of rig.drops) chain(d.x, d.z, d.wallTop, beam - 0.15);
+  return group;
+}
+
 /** Words painted on the floor, read from the front. */
 function floorLabel(text: string, width: number) {
   const canvas = makeCanvas(512, 96);
@@ -386,10 +409,13 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     [layers, fromCanvas]
   );
   const supports = useMemo(() => layers.map((l) => supportForLayer(l, support)), [layers, support]);
+  const trusses = useMemo(() => sharedTrusses(layers, solids, support), [layers, solids, support]);
+  const onShared = useMemo(() => new Set(trusses.flatMap((t) => t.walls.map((w) => w.layerId))), [trusses]);
   const rigs = useMemo(
-    () => solids.map((solid, i) => rigForWall(solid, supports[i], support)),
-    [solids, supports, support]
+    () => solids.map((solid, i) => rigForWall(solid, supports[i], support, onShared.has(solid.layerId))),
+    [solids, supports, support, onShared]
   );
+  const sharedRigs = useMemo(() => trusses.map((t) => rigForSharedTruss(t, solids)), [trusses, solids]);
   const zone = useMemo(() => (solids.length ? audienceZone(sceneBounds(solids), audience) : null), [solids, audience]);
 
   const host = useRef<HTMLDivElement>(null);
@@ -655,6 +681,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     if (showSupports) {
       const plate = { width: support.plateWidth, depth: support.plateFront + support.plateBack };
       for (const rig of rigs) t.extras.add(rigObjects(rig, support.trussDepth, plate));
+      for (const rig of sharedRigs) t.extras.add(sharedRigObjects(rig));
     }
 
     if (showAudience && zone) {
@@ -693,7 +720,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
         t.extras.add(viewer);
       }
     }
-  }, [rigs, zone, showSupports, showAudience, support, audience]);
+  }, [rigs, sharedRigs, zone, showSupports, showAudience, support, audience]);
 
   // The render loop. Faces are repainted only when something on them moves.
   useEffect(() => {
@@ -941,9 +968,17 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
                   ? r.unavailable
                   : r.ground
                     ? `${r.ground.uprights} upright${r.ground.uprights === 1 ? '' : 's'} at ${r.ground.spacing.toFixed(2)} m, ${Math.round(r.ground.ballastNeededPerUpright)} kg on each plate${r.ground.passes ? '' : ', and it does not hold at the wind set'}.`
+                    : r.hanging && onShared.has(r.layerId)
+                      ? `on a shared truss with ${trusses.find((t) => t.walls.some((w) => w.layerId === r.layerId))!.walls.filter((w) => w.layerId !== r.layerId).map((w) => w.name).join(', ')}.`
                     : r.hanging
                       ? `${r.hanging.points} hang points at ${Math.round(r.hanging.loadPerPointKg)} kg each.`
                       : ''}
+              </p>
+            ))}
+            {trusses.map((t) => (
+              <p key={t.id} className="note">
+                <strong>Shared truss, {t.lengthM.toFixed(2)} m:</strong>{' '}
+                {t.points.length} hang points, the worst carrying {Math.round(t.maxPointLoadKg)} kg.
               </p>
             ))}
             <p className="note">
