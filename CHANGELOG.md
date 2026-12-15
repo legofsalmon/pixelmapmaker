@@ -6,6 +6,18 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+### Fixed
+
+- **MX40 Pro ports were sized at 450,000 pixels instead of 659,722.** A
+  port's capacity was the device total split evenly across its ports, which
+  undersells a processor whose ports together hold more than the box does:
+  the MX40 Pro has twenty ports of 659,722 pixels and a device limit of nine
+  million. Hand-drawn chains, the automatic plan and the pick list now use
+  the published per-port figure, so MX40 Pro plans need fewer ports; the
+  nine-million device limit still decides how many processors are needed.
+  The MX30 moves from 650,000 to its published 659,722 for the same reason,
+  which also makes its 10-bit figures match NovaStar's tables exactly.
+
 ### Added
 
 - **Click a screen in the 3D view to select it.** Clicking a wall picks it in

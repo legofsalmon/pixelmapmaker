@@ -16,6 +16,16 @@ export interface Processor {
   /** Nominal total pixel capacity across all ports. */
   totalPixels: number;
   /**
+   * What one port carries at the baseline, where the maker publishes it.
+   *
+   * Without it a port is taken to be an even share of the device total, which
+   * is right when the ports fill the device and wrong when they overfill it:
+   * the MX40 Pro has twenty ports of 659,722 pixels and a device limit of nine
+   * million, so a port holds far more than a twentieth of the box. The device
+   * total is still enforced, on its own, when processors are counted.
+   */
+  portPixels?: number;
+  /**
    * Most cabinets a manufacturer will address on one output port. This is a
    * different limit from pixel capacity and neither implies the other: a 10G
    * port has the pixels for hundreds of small cabinets but will not address
@@ -150,12 +160,17 @@ export const PROCESSORS: Processor[] = [
     ports: 20,
     portType: '1G',
     totalPixels: 9_000_000,
+    // Published per port at 8-bit 60 Hz; twenty of them overfill the nine million.
+    portPixels: 659_722,
     maxCabinetsPerPort: 512,
     baselineBitDepth: 8,
     baselineHz: 60,
     wire: NOVASTAR_COEX,
     sourceUrl: 'https://www.novastar.tech/',
-    note: 'Twenty Gigabit Ethernet ports, load capacity up to 9 million pixels.',
+    note:
+      'Twenty Gigabit Ethernet ports of 659,722 pixels each at 8-bit 60 Hz, and 9 million pixels '
+      + 'across the device. So a port can be filled, but not all twenty at once: about thirteen '
+      + 'full ports reach the device limit.',
   },
   {
     id: 'novastar-mx30',
@@ -164,6 +179,7 @@ export const PROCESSORS: Processor[] = [
     ports: 10,
     portType: '1G',
     totalPixels: 6_500_000,
+    portPixels: 659_722,
     /*
      * NovaStar publish no per-port receiving-card limit for this one, and the
      * MX40 Pro's 512 does not carry over — a sibling's figure is not this
@@ -179,8 +195,8 @@ export const PROCESSORS: Processor[] = [
     sourceUrl:
       'https://oss.novastar.tech/uploads/2025/10/MX30-LED-Display-Controller-Specifications-V1.5.0.pdf',
     note:
-      'Ten Gigabit Ethernet ports and 6.5 million pixels across the device, which lands just '
-      + 'under the ten ports\u2019 own 659,722 each at 8-bit 60 Hz, so the device cap binds first. '
+      'Ten Gigabit Ethernet ports of 659,722 pixels each at 8-bit 60 Hz, and 6.5 million pixels '
+      + 'across the device, so ten full ports run just past the device limit. '
       + 'The two 10G optical ports add no capacity: OPT 1 carries the data of ports 1 to 10 and '
       + 'OPT 2 is a copy of it. At 10-bit the receiving cards decide, not the processor \u2014 '
       + 'NovaStar quote 494,792 a port on A10s Pro/A8s Pro and 329,861 on other Armor cards.',
@@ -316,7 +332,8 @@ export const PROCESSORS: Processor[] = [
   },
 ];
 
-export const pixelsPerPort = (p: Processor) => Math.floor(p.totalPixels / Math.max(1, p.ports));
+export const pixelsPerPort = (p: Processor) =>
+  Math.min(p.totalPixels, p.portPixels ?? Math.floor(p.totalPixels / Math.max(1, p.ports)));
 
 /**
  * How a port's capacity moves with colour depth and refresh rate.

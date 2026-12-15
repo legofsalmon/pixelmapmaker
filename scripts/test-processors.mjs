@@ -101,7 +101,7 @@ const PUBLISHED_8BIT = [
 
 console.log('\n8-bit: every refresh rate NovaStar publish, and never over-stated');
 {
-  check(`a port at 8-bit 60 Hz is ${n(pixelsPerPort(mx30))}`, pixelsPerPort(mx30) === 650_000);
+  check(`a port at 8-bit 60 Hz is ${n(pixelsPerPort(mx30))}`, pixelsPerPort(mx30) === 659_722);
 
   for (const [hz, published] of PUBLISHED_8BIT) {
     const got = pixelsPerPortAt(mx30, 8, hz);
@@ -175,11 +175,24 @@ console.log('\nThe MX40 Pro\'s sheet adds 12-bit, at 48 bits whatever the card')
   check('so 12-bit is half of 8-bit', pixelsPerPortAt(mx40, 12, 60) === pixelsPerPortAt(mx40, 8, 60) / 2);
   check('and no better than 10-bit on Armor cards',
     pixelsPerPortAt(mx40, 12, 60) === pixelsPerPortAt(mx40, 10, 60));
-  // 20 ports share 9M, so the device cap keeps a port under NovaStar's 659,722.
   for (const [bits, card, published] of [[8, null, 659_722], [10, 'a10s-pro', 494_791], [10, null, 329_861], [12, null, 329_861]]) {
     const got = pixelsPerPortAt(mx40, bits, 60, card);
     check(`${bits}-bit${card ? ' A10s Pro' : ''}: ${n(got)} is within the published ${n(published)}`, got <= published);
   }
+}
+
+console.log('\nA port is not an even share of the box when the ports overfill it');
+{
+  const { processorsRequired } = await import('../src/lib/cabling.ts');
+  const mx40 = findProcessor('novastar-mx40-pro');
+  check('an MX40 Pro port carries the published 659,722, not a twentieth of 9M',
+    pixelsPerPort(mx40) === 659_722, n(pixelsPerPort(mx40)));
+  check('the device total is still what counts the boxes',
+    processorsRequired(20 * 659_722, 20, mx40).count === 2 && processorsRequired(9_000_000, 14, mx40).count === 1);
+  const sx40 = findProcessor('brompton-sx40');
+  check('a processor with no per-port figure still shares its total', pixelsPerPort(sx40) === 2_250_000);
+  check('a port is never bigger than the box it is on',
+    PROCESSORS.every((p) => pixelsPerPort(p) <= p.totalPixels));
 }
 
 console.log('\nEvery NovaStar entry pads; nobody else is assumed to');
