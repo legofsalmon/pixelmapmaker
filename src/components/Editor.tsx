@@ -34,7 +34,7 @@ const Viewer3D = dynamic(() => import('./Viewer3D'), {
 
 export default function Editor() {
   const [showSpecSheet, setShowSpecSheet] = useState(false);
-  const [showSave, setShowSave] = useState(false);
+  const [showSave, setShowSave] = useState<'save' | 'open' | null>(null);
   const [showPickList, setShowPickList] = useState(false);
   const [showSupport, setShowSupport] = useState(false);
   const [showEffects, setShowEffects] = useState(false);
@@ -113,7 +113,8 @@ export default function Editor() {
       <a className="skip-link" href="#canvas">Skip to the canvas</a>
       <Toolbar
         onShowSpecSheet={() => setShowSpecSheet(true)}
-        onShowSave={() => setShowSave(true)}
+        onShowSave={() => setShowSave('save')}
+        onShowOpen={() => setShowSave('open')}
         onShowPickList={() => setShowPickList(true)}
         onShowSupport={() => setShowSupport(true)}
         onShowEffects={() => setShowEffects(true)}
@@ -164,7 +165,7 @@ export default function Editor() {
       </main>
 
       {showSpecSheet && <SpecSheet onClose={() => setShowSpecSheet(false)} />}
-      {showSave && <SaveDialog onClose={() => setShowSave(false)} />}
+      {showSave && <SaveDialog mode={showSave} onClose={() => setShowSave(null)} />}
       {showPickList && <PickList onClose={() => setShowPickList(false)} />}
       {showSupport && <SupportPanel onClose={() => setShowSupport(false)} />}
       {showEffects && <EffectsPanel onClose={() => setShowEffects(false)} />}

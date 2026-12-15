@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CANVAS_PRESETS, useEditor } from '@/state/store';
 import { PALETTES } from '@/lib/palettes';
-import { exportCanvasPng, exportCompositionJson, readProjectFile } from '@/lib/export';
+import { exportCanvasPng, exportCompositionJson } from '@/lib/export';
 import { useRunOverlays } from '@/state/useRunOverlays';
 import { EFFECT_LABELS } from '@/lib/effects';
 import { timing } from '../ds/tokens.js';
@@ -25,6 +25,7 @@ import Popover from './Popover';
 export default function Toolbar({
   onShowSpecSheet,
   onShowSave,
+  onShowOpen,
   onShowPickList,
   onShowSupport,
   onShowEffects,
@@ -32,12 +33,12 @@ export default function Toolbar({
 }: {
   onShowSpecSheet: () => void;
   onShowSave: () => void;
+  onShowOpen: () => void;
   onShowPickList: () => void;
   onShowSupport: () => void;
   onShowEffects: () => void;
   onShow3d: () => void;
 }) {
-  const fileRef = useRef<HTMLInputElement>(null);
   /** What is working, in words, or null. */
   const [busy, setBusy] = useState<string | null>(null);
   /** The work that has run past timing.wait: only then is it worth saying. */
@@ -65,7 +66,6 @@ export default function Toolbar({
   const fitCanvasToContent = useEditor((s) => s.fitCanvasToContent);
   const centreSelection = useEditor((s) => s.centreSelection);
   const tileLayersHorizontally = useEditor((s) => s.tileLayersHorizontally);
-  const loadProject = useEditor((s) => s.loadProject);
   const resetProject = useEditor((s) => s.resetProject);
 
   const hasScreens = layers.length > 0;
@@ -119,16 +119,7 @@ export default function Toolbar({
             label="File"
             items={[
               { label: 'Save…', onSelect: onShowSave },
-              {
-                label: 'Open…',
-                onSelect: () =>
-                  askBeforeReplacing(
-                    'Open a different map?',
-                    'The map you have open will be replaced. Save it first if you need it — the browser save is under File → Save.',
-                    'Open a file',
-                    () => fileRef.current?.click()
-                  ),
-              },
+              { label: 'Open…', hint: 'saved here, or a file', onSelect: onShowOpen },
               {
                 label: 'Composition JSON',
                 hint: 'After Effects, Resolume',
@@ -311,19 +302,6 @@ export default function Toolbar({
           />
         </div>
       </div>
-
-      <input
-        ref={fileRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (!file) return;
-          await withBusy('Opening the file…', async () => loadProject(await readProjectFile(file)));
-        }}
-      />
 
       {/* Present at all times so a screen reader announces the change, not the node. */}
       {confirming && (

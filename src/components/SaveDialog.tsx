@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEditor } from '@/state/store';
 import {
   deleteNamed,
@@ -10,13 +10,23 @@ import {
   saveNamed,
   type SaveSummary,
 } from '@/lib/projectStore';
-import { exportProjectJson } from '@/lib/export';
+import { exportProjectJson, readProjectFile } from '@/lib/export';
 import ConfirmDialog from './ConfirmDialog';
 import Dialog from './Dialog';
 
 const formatBytes = (n: number) => (n < 1024 ? `${n} B` : `${Math.round(n / 1024)} KB`);
 
-export default function SaveDialog({ onClose }: { onClose: () => void }) {
+/**
+ * Saving and opening are one dialog with two front doors.
+ *
+ * The list of maps kept in this browser used to live only under Save, so
+ * File → Open went straight to a file picker and the saves looked lost. Open
+ * now lands here with the saved maps first and the file picker beside them;
+ * Save lands here with the save controls first. Same list either way.
+ */
+export default function SaveDialog({ onClose, mode = 'save' }: { onClose: () => void; mode?: 'save' | 'open' }) {
+  const opening = mode === 'open';
+  const fileRef = useRef<HTMLInputElement>(null);
   const name = useEditor((s) => s.name);
   const layers = useEditor((s) => s.layers);
   const serialise = useEditor((s) => s.serialise);
@@ -48,7 +58,8 @@ export default function SaveDialog({ onClose }: { onClose: () => void }) {
     setError(null);
     const label = saveName.trim() || 'Untitled map';
     try {
-      await saveNamed(label, JSON.parse(serialise()), { screens: layers.length, cabinets });
+      // Saved under the name typed here, so it comes back under that name too.
+      await saveNamed(label, { ...JSON.parse(serialise()), name: label }, { screens: layers.length, cabinets });
       refresh();
       setProjectName(label);
       setMessage(`Saved “${label}” in this browser.`);
@@ -70,6 +81,10 @@ export default function SaveDialog({ onClose }: { onClose: () => void }) {
       const project = await loadNamed(id);
       if (!project || typeof project !== 'object') throw new Error('That save could not be found.');
       loadIntoEditor(project as Parameters<typeof loadIntoEditor>[0]);
+      // Older saves kept the name the map had before it was saved; the label is the one chosen.
+      setProjectName(label);
+      // Asked to open a map and it is open: nothing left to do here.
+      if (opening) return onClose();
       setMessage(`Opened “${label}”.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open that save.');
@@ -77,7 +92,7 @@ export default function SaveDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Dialog title="Save project" onClose={onClose}>
+    <Dialog title={opening ? 'Open project' : 'Save project'} onClose={onClose}>
         <div className="sheet__body">
           {!available && (
             <p className="note note--warn">
@@ -86,6 +101,15 @@ export default function SaveDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
 
+          {opening && (
+            <p className="note">
+              Opening a map replaces the one you have open. Save it first if you need it, under
+              File → Save.
+            </p>
+          )}
+
+          {!opening && (
+          <>
           <section>
             <h4>Save in this browser</h4>
             <div className="gap-row">
@@ -116,10 +140,16 @@ export default function SaveDialog({ onClose }: { onClose: () => void }) {
               Download .pixelmap.json
             </button>
           </section>
+          </>
+          )}
 
           <section>
             <h4>Saved in this browser ({saves.length})</h4>
-            {saves.length === 0 && <p className="empty">Nothing saved here yet.</p>}
+            {saves.length === 0 && (
+              <p className="empty">
+                {opening ? 'Nothing saved in this browser yet. Use File → Save to keep a map here.' : 'Nothing saved here yet.'}
+              </p>
+            )}
             <ul className="save-list">
               {saves.map((s) => (
                 <li key={s.id} className="save">
@@ -146,6 +176,33 @@ export default function SaveDialog({ onClose }: { onClose: () => void }) {
               ))}
             </ul>
           </section>
+
+          {opening && (
+            <section>
+              <h4>Open a file</h4>
+              <button className="btn btn--secondary" type="button" onClick={() => fileRef.current?.click()}>
+                Choose a .pixelmap.json…
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  setError(null);
+                  try {
+                    loadIntoEditor(await readProjectFile(file));
+                    onClose();
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : 'Could not open that file.');
+                  }
+                }}
+              />
+            </section>
+          )}
 
           {pendingDelete && (
             <ConfirmDialog

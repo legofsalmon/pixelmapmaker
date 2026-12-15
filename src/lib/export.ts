@@ -135,7 +135,7 @@ export async function readProjectFile(file: File) {
   } catch {
     throw new Error(
       `${file.name || 'That file'} is not a Pixel Map Maker project. ` +
-        'Open the .json written by File \u2192 Export project.'
+        'Open a .pixelmap.json downloaded from File \u2192 Save.'
     );
   }
 

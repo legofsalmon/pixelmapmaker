@@ -6,7 +6,14 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Fixed
+
+- **Maps saved in the browser could not be found from File → Open.** Open
+  went straight to a file picker, and the saved maps were only listed inside
+  the Save dialog. File → Open now shows the maps saved in this browser
+  first, with "Open a file" underneath, and closes once a map is open.
+- A map saved in the browser now comes back under the name it was saved as,
+  instead of the name it had before saving.
 
 ## 0.10.0
 
