@@ -13,6 +13,7 @@ import {
 import type { Layer } from '@/lib/types';
 import Section from './Section';
 import Icon from './Icon';
+import NumberInput from './NumberInput';
 
 const KINDS: Array<{ value: RunKind; label: string }> = [
   { value: 'data', label: 'Data' },
@@ -35,6 +36,7 @@ export default function CablingSection({ layer }: { layer: Layer }) {
   const updateLayer = useEditor((s) => s.updateLayer);
   const commit = useEditor((s) => s.commit);
   const cabling = useEditor((s) => s.cabling);
+  const setCabling = useEditor((s) => s.setCabling);
   const processorId = useEditor((s) => s.processorId);
   const customProcessors = useEditor((s) => s.customProcessors);
   const cablingDraw = useEditor((s) => s.cablingDraw);
@@ -109,6 +111,30 @@ export default function CablingSection({ layer }: { layer: Layer }) {
           </button>
         ))}
       </div>
+
+      {/*
+        The chain limit is a project setting that lives on the pick list, but
+        this is where it bites: it is the ceiling every bar below fills
+        against. Being able to change it here saves a trip to a report to
+        find out why a chain stops at sixteen.
+      */}
+      {kind === 'data' && (
+        <>
+          <label className="field">
+            <span>Longest chain (cabinets)</span>
+            <NumberInput
+              min={1}
+              max={200}
+              value={cabling.maxCabinetsPerChain}
+              onChange={(maxCabinetsPerChain) => setCabling({ maxCabinetsPerChain })}
+            />
+          </label>
+          <p className="note">
+            Shared with the pick list, and applies to every screen. A {processor.model} port can
+            still stop a chain sooner.
+          </p>
+        </>
+      )}
 
       {report.runs.length === 0 && (
         <p className="note">

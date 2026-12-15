@@ -20,6 +20,10 @@ body, so this file is the source and the release is the copy.
 
 ### Added
 
+- **Longest chain can be set where chains are drawn.** The hand-cabling
+  section of a screen's settings now has the "Longest chain" input beside
+  the data chains it limits. It is the same setting as the one on the pick
+  list, so changing either changes both.
 - **Click a screen in the 3D view to select it.** Clicking a wall picks it in
   "Where each screen stands", as the Screen list already did, and outlines it
   in the view. The canvas selection follows, so the same screen is in hand
