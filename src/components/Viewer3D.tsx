@@ -263,6 +263,9 @@ function floorLabel(text: string, width: number) {
   return plane;
 }
 
+/** How far a pointer may travel, in CSS pixels, and still be a click rather than a drag. */
+const CLICK_SLOP = 4;
+
 function disposeGroup(group: THREE.Object3D) {
   group.traverse((o) => {
     const mesh = o as THREE.Mesh;
@@ -400,6 +403,8 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     furniture: THREE.Group;
     /** Supports and the audience, rebuilt on their own so a toggle does not redraw the walls. */
     extras: THREE.Group;
+    /** The outline round the screen being placed. */
+    picked: THREE.Group;
     faces: Array<{ layer: Layer; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; scale: number }>;
     maxTexture: number;
     flight: { from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; fromTarget: THREE.Vector3; start: number } | null;
@@ -444,12 +449,13 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const walls = new THREE.Group();
     const furniture = new THREE.Group();
     const extras = new THREE.Group();
-    scene.add(walls, furniture, extras);
+    const picked = new THREE.Group();
+    scene.add(walls, furniture, extras, picked);
 
     const gl = renderer.getContext();
     const maxTexture = Math.min(MAX_TEXTURE, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
 
-    three.current = { renderer, scene, camera, controls, walls, furniture, extras, faces: [], maxTexture, flight: null, framed: false };
+    three.current = { renderer, scene, camera, controls, walls, furniture, extras, picked, faces: [], maxTexture, flight: null, framed: false };
 
     const resize = () => {
       const w = box.clientWidth;
@@ -463,7 +469,49 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const observer = new ResizeObserver(resize);
     observer.observe(box);
 
+    /*
+     * A click on a wall picks it. The same button turns the view, so a click
+     * only counts when the pointer came up where it went down: a drag that
+     * happens to end over a wall is someone looking round, not choosing.
+     */
+    const ray = new THREE.Raycaster();
+    const wallAt = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      ray.setFromCamera(
+        new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1),
+        camera
+      );
+      const id = ray.intersectObjects(walls.children, false)[0]?.object.userData.layerId;
+      return typeof id === 'string' ? id : null;
+    };
+    let down: { x: number; y: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+    };
+    const onUp = (e: PointerEvent) => {
+      const from = down;
+      down = null;
+      if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > CLICK_SLOP) return;
+      const id = wallAt(e);
+      if (!id) return;
+      setPlacingId(id);
+      // The canvas follows, so the screen is still the one in hand on the way out.
+      useEditor.getState().setSelection([id]);
+    };
+    const onHover = (e: PointerEvent) => {
+      if (e.buttons) return;
+      canvas.style.cursor = wallAt(e) ? 'pointer' : '';
+    };
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointermove', onHover);
+
     return () => {
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointermove', onHover);
+      disposeGroup(picked);
       observer.disconnect();
       controls.dispose();
       disposeGroup(walls);
@@ -549,6 +597,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
         i === 0 ? sides : sides.clone(),
       ]);
       mesh.name = layer.name;
+      mesh.userData.layerId = layer.id;
       t.walls.add(mesh);
       t.faces.push({ ...face, texture: faceTexture });
     });
@@ -578,6 +627,23 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       aimCamera(t, solids, 'angle', true);
     }
   }, [layers, solids, overlays, showData, showPower, animated, paintFace, logosReady]);
+
+  // An outline on the screen being placed, so a click shows what it chose.
+  useEffect(() => {
+    const t = three.current;
+    if (!t) return;
+    disposeGroup(t.picked);
+    t.picked.clear();
+    const i = layers.findIndex((l) => l.id === placingId);
+    if (i < 0 || !solids[i]) return;
+    const outline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(wallGeometry(solids[i]), 30),
+      // Drawn through the walls: the outline has to find a screen that is behind another.
+      new THREE.LineBasicMaterial({ color: CHROME.accent, depthTest: false })
+    );
+    outline.renderOrder = 10;
+    t.picked.add(outline);
+  }, [layers, solids, placingId]);
 
   // Supports and audience, on their own so switching either off is instant.
   useEffect(() => {
@@ -737,7 +803,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
             className="viewer3d__canvas"
             tabIndex={0}
             role="img"
-            aria-label={`The screens in 3D, seen from ${VIEW_WORDS[view]}. Drag or use the arrow keys to turn round them, and plus or minus to zoom.`}
+            aria-label={`The screens in 3D, seen from ${VIEW_WORDS[view]}. Drag or use the arrow keys to turn round them, plus or minus to zoom, and click a screen to select it.`}
             onKeyDown={onKeyDown}
           />
           {error && (
@@ -810,6 +876,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
                 {layers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
               </select>
             </label>
+            {!placing && <p className="note">Or click a screen in the view.</p>}
 
             {placing && placement && (
               <>

@@ -6,7 +6,12 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+
+- **Click a screen in the 3D view to select it.** Clicking a wall picks it in
+  "Where each screen stands", as the Screen list already did, and outlines it
+  in the view. The canvas selection follows, so the same screen is in hand
+  when the 3D view closes. Dragging to turn the view does not select.
 
 ## 0.9.0
 
