@@ -1,0 +1,21 @@
+# The venue module
+
+Reads a venue from a DXF plan, a GLB model or a venue file, and draws it with
+three.js. It imports nothing from the app round it, so several apps can use it.
+
+This is the copy to change. Other apps carry a copy made by:
+
+    npm run venue:sync -- ../throwcalc/src/venue
+
+which also writes `SOURCE.json`, a hash of the files. Each app tests its copy
+against that hash, so a change made in the wrong place fails there.
+
+- `types.ts`: what a venue is.
+- `importVenue.ts`: a file in, a venue out, or an error that says what to do.
+- `dxf.ts`, `plan.ts`: reading a drawing and making sense of its layers.
+- `file.ts`: the venue file, `letissier/venue` version 1.
+- `draw.ts`: the only part that needs three.js.
+- `library.ts`: the browser's own store of venues. Not copied, since each app
+  keeps its files its own way.
+
+Stage space is metres, x to the audience's right, y up, z toward the audience.

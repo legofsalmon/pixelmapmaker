@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+### Changed
+
+- GLB venues compressed with meshopt now open.
+
 ### Fixed
 
 - The live video help names the right NDI tool for a Mac (NDI Virtual Input) as

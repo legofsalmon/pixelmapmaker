@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node scripts/test.mjs",
+    "venue:sync": "node scripts/venue-sync.mjs",
     "typecheck": "tsc --noEmit",
     "ds:sync": "node src/ds/ds-check.mjs src/ds --sync --offline",
     "ds:check": "node src/ds/ds-check.mjs src/ds --reads src",

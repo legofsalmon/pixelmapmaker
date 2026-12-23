@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { closedShapes } from './plan';
 import type { PlanLayer, VenueDef } from './types';
@@ -74,14 +75,16 @@ export function drawPlan(def: VenueDef, layers: PlanLayer[], opacity: number): T
 export async function readModel(glb: ArrayBuffer): Promise<THREE.Object3D> {
   const manager = new THREE.LoadingManager();
   manager.setURLModifier((url) => (/^(blob|data):/i.test(url) ? url : 'data:,'));
+  const loader = new GLTFLoader(manager);
+  loader.setMeshoptDecoder(MeshoptDecoder);
   try {
     // The loader keeps views onto the bytes, and these are also the stored copy.
-    const { scene } = await new GLTFLoader(manager).parseAsync(glb.slice(0), '');
+    const { scene } = await loader.parseAsync(glb.slice(0), '');
     return scene;
   } catch (err) {
     const why = err instanceof Error ? err.message : '';
     throw new Error(
-      /draco|meshopt|ktx/i.test(why)
+      /draco|ktx/i.test(why)
         ? 'That model is compressed in a way this cannot open. Export the GLB again with compression switched off.'
         : 'That model could not be read. Export it again as a GLB and try that.'
     );

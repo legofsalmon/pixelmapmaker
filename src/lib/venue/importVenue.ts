@@ -13,9 +13,16 @@ export interface ImportedVenue {
   notes: string[];
 }
 
-async function hash(bytes: BufferSource): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return [...digest.slice(0, 16)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function hash(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>): Promise<string> {
+  const hex = (b: Uint8Array) => [...b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  if (globalThis.crypto?.subtle) return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).slice(0, 16));
+  // A page served over plain http on a show network has no SHA-256. This only has to tell drawings apart.
+  const lanes = new Uint32Array([0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35]);
+  const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < data.length; i++) {
+    for (let k = 0; k < 4; k++) lanes[k] = Math.imul(lanes[k] ^ (data[i] + k * 257), 0x01000193 + k * 2);
+  }
+  return hex(new Uint8Array(lanes.buffer));
 }
 
 /** Read a drawing, a model or a saved venue. Throws with what to do about it. */
