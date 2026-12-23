@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.11.0
+
 ### Added
 
 - **Edit the rig from the 3D view.** Its panel now sets each screen's
