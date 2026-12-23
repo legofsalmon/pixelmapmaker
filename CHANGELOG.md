@@ -6,7 +6,25 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+
+- **Edit the rig from the 3D view.** Its panel now sets each screen's
+  position, turn, size and shape, everything in the support settings (method,
+  truss, plates, ballast, wind, hang points, shared truss) and the audience
+  distances. They are the same settings as the normal view and the support
+  report, so a change in one shows in the others.
+- **Moving a screen in 3D moves it on the canvas.** While a screen follows the
+  canvas, "Across" and "Off the floor" change its place on the pixel map, and
+  so its exports; "Forward" and "Turn", which a flat map cannot show, are kept
+  with the screen. Untick "Follow the canvas" to place it without moving the
+  map. If a move takes the rig outside the canvas, the panel says so and
+  offers to fit the canvas to it.
+- **"On stage" in the screen settings**, with the same position fields.
+- Undo and Redo in the 3D view. Support settings can now be undone too.
+
+### Changed
+
+- Flying beams in the 3D view are drawn at the size of the truss chosen.
 
 ## 0.10.1
 

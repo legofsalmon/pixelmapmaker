@@ -89,8 +89,107 @@ export function canvasPlacements(layers: Layer[], baseElevation = 0): Map<string
 /** A layer's placement: its own when set, otherwise the one read off the canvas. */
 export function placementFor(layer: Layer, fromCanvas: Map<string, StagePlacement>): StagePlacement {
   const own = layer.stage;
-  if (own && [own.x, own.z, own.elevation, own.rotation].every(Number.isFinite)) return own;
-  return fromCanvas.get(layer.id) ?? { x: 0, z: 0, elevation: 0, rotation: 0 };
+  const canvas = fromCanvas.get(layer.id) ?? { x: 0, z: 0, elevation: 0, rotation: 0 };
+  if (!own || ![own.x, own.z, own.elevation, own.rotation].every(Number.isFinite)) return canvas;
+  return own.linked ? { ...own, x: canvas.x, elevation: canvas.elevation } : own;
+}
+
+/** True when moving the screen on the canvas moves it on the stage, and the other way round. */
+export const followsCanvas = (layer: Layer) => !layer.stage || !!layer.stage.linked;
+
+/**
+ * Canvas x, in metres at the screen's own pitch, that puts its centre at `target`
+ * from the middle of the rig.
+ *
+ * The middle is halfway between the outermost edges, so an outer screen
+ * takes the middle with it as it moves and the answer is not a plain offset.
+ * Distance from the middle never falls as the screen goes right, so a
+ * bisection finds it.
+ */
+function centreForAcross(target: number, current: number, width: number, left: number, right: number) {
+  const across = (c: number) => c - (Math.min(left, c - width / 2) + Math.max(right, c + width / 2)) / 2;
+  const reach = 2 * Math.abs(target) + 2 * (right - left) + 2 * width + 1;
+  let lo = Math.min(left, current) - reach;
+  let hi = Math.max(right, current) + reach;
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    if (across(mid) < target) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * Move a screen on the stage, writing back to wherever its position is kept.
+ *
+ * A screen that follows the canvas has no stage position of its own to
+ * change, so moving it across or up moves it on the canvas, to the nearest
+ * pixel. Going up or down leaves the others where they stand, which can
+ * change which screen is lowest, so the height the rig stands at comes back
+ * too. Depth and turn have no place on a flat map and stay on the screen.
+ */
+export function moveOnStage(
+  layers: Layer[],
+  id: string,
+  patch: Partial<Pick<StagePlacement, 'x' | 'z' | 'elevation' | 'rotation'>>,
+  baseElevation: number
+): { layers: Layer[]; baseElevation: number } {
+  const layer = layers.find((l) => l.id === id);
+  const unchanged = { layers, baseElevation };
+  if (!layer || Object.values(patch).some((v) => !Number.isFinite(v))) return unchanged;
+
+  const seen = layers.filter((l) => l.visible || l.id === id);
+  const placed = canvasPlacements(seen, baseElevation);
+  const now = placementFor(layer, placed);
+  const replace = (next: Layer) => layers.map((l) => (l.id === id ? next : l));
+
+  if (!followsCanvas(layer)) {
+    return { layers: replace({ ...layer, stage: { ...now, ...patch } }), baseElevation };
+  }
+
+  const next = { ...layer };
+  let base = Math.max(0, baseElevation);
+  const others = seen.filter((l) => l.id !== id);
+  const scale = mmPerPx(layer);
+  const rect = layerRect(layer);
+
+  if (patch.x !== undefined && others.length && !layer.locked) {
+    const edges = others.map((l) => {
+      const r = layerRect(l);
+      const s = mmPerPx(l).x / 1000;
+      return [r.x * s, (r.x + r.width) * s];
+    });
+    const width = (rect.width * scale.x) / 1000;
+    const current = ((rect.x + rect.width / 2) * scale.x) / 1000;
+    const centre = centreForAcross(
+      patch.x,
+      current,
+      width,
+      Math.min(...edges.map((e) => e[0])),
+      Math.max(...edges.map((e) => e[1]))
+    );
+    next.x = layer.x + Math.round(((centre - current) * 1000) / scale.x);
+  }
+
+  if (patch.elevation !== undefined && !layer.locked) {
+    const target = Math.max(0, patch.elevation);
+    if (!others.length) {
+      // One screen has no height on the canvas, only the height the rig stands at.
+      base = target;
+    } else {
+      const px = Math.round(((target - now.elevation) * 1000) / scale.y);
+      next.y = layer.y - px;
+      const landed = now.elevation + (px * scale.y) / 1000;
+      base = Math.max(0, Math.min(landed, ...others.map((l) => placed.get(l.id)!.elevation)));
+    }
+  }
+
+  if (patch.z !== undefined || patch.rotation !== undefined) {
+    const stage = { ...now, ...patch, linked: true };
+    next.stage = stage.z || stage.rotation ? stage : undefined;
+  }
+
+  return { layers: replace(next), baseElevation: base };
 }
 
 /**

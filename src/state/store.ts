@@ -1,7 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
-import type { CabinetSpec, Layer, Project } from '@/lib/types';
+import type { CabinetSpec, Layer, Project, StagePlacement } from '@/lib/types';
 import { CABINETS } from '@/lib/cabinets';
 import { DEFAULT_PALETTE, PALETTES, nextColor } from '@/lib/palettes';
 import { contentBounds, layerRect } from '@/lib/geometry';
@@ -11,6 +11,7 @@ import { DEFAULT_CABLING, type CablingSettings } from '@/lib/cabling';
 import { FLAT_SHAPE, normaliseShape } from '@/lib/curve';
 import { DEFAULT_PICKLIST_OPTIONS, type PickListOptions } from '@/lib/picklist';
 import { DEFAULT_SUPPORT, type SupportSettings } from '@/lib/support';
+import { moveOnStage } from '@/lib/stage';
 import { DEFAULT_POWER, type PowerSettings } from '@/lib/power';
 import { DEFAULT_EFFECT, type EffectSettings } from '@/lib/effects';
 import { DEFAULT_AUDIENCE, type AudienceSettings } from '@/lib/viewing';
@@ -76,6 +77,8 @@ export type AlignEdge = 'left' | 'hcentre' | 'right' | 'top' | 'vcentre' | 'bott
 interface Snapshot {
   canvas: Project['canvas'];
   layers: Layer[];
+  /** Raising a screen in 3D changes the canvas and this together, so they undo together. */
+  support: SupportSettings;
 }
 
 interface EditorState extends Project {
@@ -136,6 +139,8 @@ interface EditorState extends Project {
   setCabling: (patch: Partial<CablingSettings>) => void;
   setPickList: (patch: Partial<PickListOptions>) => void;
   setSupport: (patch: Partial<SupportSettings>) => void;
+  /** Move a screen in metres; one that follows the canvas moves there too. */
+  placeOnStage: (id: string, patch: Partial<Pick<StagePlacement, 'x' | 'z' | 'elevation' | 'rotation'>>) => void;
   setPower: (patch: Partial<PowerSettings>) => void;
   setEffect: (patch: Partial<EffectSettings>) => void;
   setAudience: (patch: Partial<AudienceSettings>) => void;
@@ -160,6 +165,7 @@ interface EditorState extends Project {
 const snapshot = (s: EditorState): Snapshot => ({
   canvas: { ...s.canvas },
   layers: s.layers.map((l) => ({ ...l })),
+  support: s.support,
 });
 
 const initialCanvas: Project['canvas'] = {
@@ -210,6 +216,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         future: [snapshot(s), ...s.future].slice(0, HISTORY_LIMIT),
         canvas: previous.canvas,
         layers: previous.layers,
+        support: previous.support,
         selectedIds: s.selectedIds.filter((id) => previous.layers.some((l) => l.id === id)),
       };
     }),
@@ -223,6 +230,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         future: s.future.slice(1),
         canvas: next.canvas,
         layers: next.layers,
+        support: next.support,
         selectedIds: s.selectedIds.filter((id) => next.layers.some((l) => l.id === id)),
       };
     }),
@@ -418,7 +426,17 @@ export const useEditor = create<EditorState>((set, get) => ({
   setProcessor: (id) => set({ processorId: id }),
   setCabling: (patch) => set((s) => ({ cabling: { ...s.cabling, ...patch } })),
   setPickList: (patch) => set((s) => ({ pickList: { ...s.pickList, ...patch } })),
-  setSupport: (patch) => set((s) => ({ support: { ...s.support, ...patch } })),
+  setSupport: (patch) => {
+    get().commit();
+    set((s) => ({ support: { ...s.support, ...patch } }));
+  },
+  placeOnStage: (id, patch) => {
+    get().commit();
+    set((s) => {
+      const moved = moveOnStage(s.layers, id, patch, s.support.wallBottom);
+      return { layers: moved.layers, support: { ...s.support, wallBottom: moved.baseElevation } };
+    });
+  },
   setPower: (patch) => set((s) => ({ power: { ...s.power, ...patch } })),
   setEffect: (patch) => set((s) => ({ effect: { ...s.effect, ...patch } })),
   setAudience: (patch) => set((s) => ({ audience: { ...s.audience, ...patch } })),

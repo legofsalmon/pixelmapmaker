@@ -9,7 +9,7 @@ import { register } from 'node:module';
 
 register('./loader.mjs', import.meta.url);
 
-const { ASSUMED_DEPTH_MM, canvasPlacements, placementFor, rearColumn, sceneBounds, wallSolid } =
+const { ASSUMED_DEPTH_MM, canvasPlacements, followsCanvas, moveOnStage, placementFor, rearColumn, sceneBounds, wallSolid } =
   await import('../src/lib/stage.ts');
 const { planForLayer } = await import('../src/lib/curve.ts');
 const { signalOrder } = await import('../src/lib/geometry.ts');
@@ -238,6 +238,53 @@ console.log('\nSupports and the audience');
   near('a viewer stands at eye height', zone.furthestEye[1], EYE_HEIGHT_M);
   const swapped = audienceZone(sceneBounds([solid]), { nearestM: 30, furthestM: 5 });
   check('distances typed the wrong way round still make a room', swapped.nearestZ <= swapped.furthestZ);
+}
+
+console.log('\nMoving a screen on the stage moves it on the canvas');
+{
+  // 192 px to 500 mm: a pixel is 2.6 mm, so half of one is the most a move can miss by.
+  const PX = 0.5 / 192;
+  const trio = [layer({ id: 'l', x: 0, y: 0 }), layer({ id: 'm', x: 2000, y: 0 }), layer({ id: 'r', x: 4000, y: 0 })];
+  const at = (layers, id, base = 0.5) => placementFor(layers.find((l) => l.id === id), canvasPlacements(layers.filter((l) => l.visible), base));
+  for (const [id, x] of [['m', 1.2], ['r', 9], ['r', 2], ['l', -7.5], ['l', 6]]) {
+    const out = moveOnStage(trio, id, { x }, 0.5);
+    near(`${id} across to ${x} m reads back as ${x} m`, at(out.layers, id).x, x, PX);
+    check('  on a whole pixel, others not moved on the map',
+      out.layers.every((l) => Number.isInteger(l.x) && (l.id === id || l === trio.find((t) => t.id === l.id))));
+  }
+
+  const up = moveOnStage(trio, 'm', { elevation: 2 }, 0.5);
+  near('raised to 2 m', at(up.layers, 'm', up.baseElevation).elevation, 2, PX);
+  near('its neighbour stays put', at(up.layers, 'l', up.baseElevation).elevation, 0.5);
+  check('and the rig stands where it did', up.baseElevation === 0.5);
+  check('up is up on the canvas', up.layers[1].y < 0);
+
+  const down = moveOnStage(trio, 'm', { elevation: 0.1 }, 0.5);
+  near('lowered below the rest', at(down.layers, 'm', down.baseElevation).elevation, 0.1, PX);
+  near('the rest still stay put', at(down.layers, 'l', down.baseElevation).elevation, 0.5, 1e-6);
+
+  const solo = moveOnStage([trio[0]], 'l', { elevation: 1.5, x: 4 }, 0.5);
+  check('a screen alone lifts the rig and leaves the map', solo.baseElevation === 1.5 && solo.layers[0].x === 0 && solo.layers[0].y === 0);
+}
+
+console.log('\nDepth and turn, which the canvas cannot hold');
+{
+  const pair = [layer({ id: 'l' }), layer({ id: 'r', x: 2000 })];
+  const turned = moveOnStage(pair, 'r', { rotation: 30 }, 0);
+  const r = turned.layers[1];
+  check('turning keeps the screen on the canvas position', followsCanvas(r) && r.x === 2000 && r.stage.rotation === 30);
+  const shifted = turned.layers.map((l) => (l.id === 'r' ? { ...l, x: 3000 } : l));
+  const read = placementFor(shifted[1], canvasPlacements(shifted));
+  near('dragging it on the canvas still moves it here', read.x, canvasPlacements(shifted).get('r').x);
+  check('with its turn kept', read.rotation === 30);
+  check('turned back, nothing is left behind', moveOnStage(turned.layers, 'r', { rotation: 0 }, 0).layers[1].stage === undefined);
+
+  const free = layer({ id: 'r', x: 2000, stage: { x: 5, z: 0, elevation: 1, rotation: 0 } });
+  const moved = moveOnStage([pair[0], free], 'r', { x: 7 }, 0).layers[1];
+  check('a screen placed by hand leaves the map alone', moved.x === 2000 && moved.stage.x === 7 && !followsCanvas(moved));
+  const locked = moveOnStage([pair[0], { ...pair[1], locked: true }], 'r', { x: 7, elevation: 3 }, 0).layers[1];
+  check('a locked screen does not move on the map', locked.x === 2000 && locked.y === 0);
+  check('nonsense changes nothing', moveOnStage(pair, 'r', { x: NaN }, 0).layers === pair);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

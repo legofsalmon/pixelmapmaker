@@ -88,6 +88,11 @@ export interface StagePlacement {
   elevation: number;
   /** Turn in plan, degrees. Positive turns the face toward stage left, the audience's right. */
   rotation: number;
+  /**
+   * Across and off-the-floor still come from the canvas; only the depth and
+   * the turn, which a flat pixel map cannot hold, are read from here.
+   */
+  linked?: boolean;
 }
 
 export type SignalStart = 'tl' | 'tr' | 'bl' | 'br';

@@ -25,9 +25,13 @@ import { audienceZone, rigForSharedTruss, rigForWall, type AudienceZone, type Sh
 import { sharedTrusses } from '@/lib/sharedTruss';
 import { prefersReducedMotion } from '@/lib/motion';
 import { CHROME } from '@/lib/chrome';
-import type { Layer, StagePlacement } from '@/lib/types';
+import type { Layer } from '@/lib/types';
 import Dialog from './Dialog';
 import NumberInput from './NumberInput';
+import ScreenSizeFields from './ScreenSizeFields';
+import ShapeSection from './ShapeSection';
+import StagePlacementFields from './StagePlacementFields';
+import SupportFields from './SupportFields';
 
 type View = 'front' | 'back' | 'top' | 'side' | 'angle' | 'front-row' | 'back-row';
 
@@ -224,15 +228,15 @@ function rigObjects(rig: WallRig, trussSize: number, plate: { width: number; dep
       const b = points[i + 1];
       const length = Math.hypot(b.x - a.x, b.z - a.z);
       const angle = Math.atan2(-(b.z - a.z), b.x - a.x);
-      group.add(box(length + 0.3, 0.3, 0.3, STEEL, (a.x + b.x) / 2, beam, (a.z + b.z) / 2, angle));
+      group.add(box(length + 0.3, trussSize, trussSize, STEEL, (a.x + b.x) / 2, beam, (a.z + b.z) / 2, angle));
     }
     if (points.length === 1) {
       const p = points[0];
-      group.add(box(1, 0.3, 0.3, STEEL, p.x, beam, p.z, p.angle));
+      group.add(box(1, trussSize, trussSize, STEEL, p.x, beam, p.z, p.angle));
     }
     for (const p of points) {
-      group.add(box(0.28, 0.32, 0.28, MOTOR, p.x, beam - 0.33, p.z, p.angle));
-      const drop = beam - 0.5 - p.wallTop;
+      group.add(box(0.28, 0.32, 0.28, MOTOR, p.x, beam - trussSize / 2 - 0.18, p.z, p.angle));
+      const drop = beam - trussSize / 2 - 0.34 - p.wallTop;
       if (drop > 0.01) {
         const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, drop, 6), steel);
         chain.position.set(p.x, p.wallTop + drop / 2, p.z);
@@ -244,7 +248,7 @@ function rigObjects(rig: WallRig, trussSize: number, plate: { width: number; dep
 }
 
 /** One truss across several screens: the beam, the points it flies from, and each screen's drops. */
-function sharedRigObjects(rig: SharedRig) {
+function sharedRigObjects(rig: SharedRig, trussSize: number) {
   const group = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.45, metalness: 0.5 });
   const chain = (x: number, z: number, from: number, to: number) => {
@@ -255,13 +259,13 @@ function sharedRigObjects(rig: SharedRig) {
   };
   const beam = rig.beamHeight;
   const length = Math.hypot(rig.end[0] - rig.start[0], rig.end[1] - rig.start[1]);
-  group.add(box(length, 0.3, 0.3, STEEL, (rig.start[0] + rig.end[0]) / 2, beam, (rig.start[1] + rig.end[1]) / 2, rig.angle));
+  group.add(box(length, trussSize, trussSize, STEEL, (rig.start[0] + rig.end[0]) / 2, beam, (rig.start[1] + rig.end[1]) / 2, rig.angle));
   // The truss is picked up from above; the screens hang below it.
   for (const p of rig.points) {
-    group.add(box(0.28, 0.32, 0.28, MOTOR, p.x, beam + 0.33, p.z, rig.angle));
-    chain(p.x, p.z, beam + 0.49, beam + 1.6);
+    group.add(box(0.28, 0.32, 0.28, MOTOR, p.x, beam + trussSize / 2 + 0.18, p.z, rig.angle));
+    chain(p.x, p.z, beam + trussSize / 2 + 0.34, beam + 1.6);
   }
-  for (const d of rig.drops) chain(d.x, d.z, d.wallTop, beam - 0.15);
+  for (const d of rig.drops) chain(d.x, d.z, d.wallTop, beam - trussSize / 2);
   return group;
 }
 
@@ -357,7 +361,6 @@ const hasWebGl = () => {
 const NO_WEBGL =
   'This browser could not start 3D drawing (WebGL is off or unavailable), so the 3D view cannot open. The plan view in the Shape section still shows the footprint.';
 
-const fmt = (m: number) => `${m.toFixed(2)} m`;
 
 export default function Viewer3D({ onClose }: { onClose: () => void }) {
   const name = useEditor((s) => s.name);
@@ -370,8 +373,11 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   const customProcessors = useEditor((s) => s.customProcessors);
   const support = useEditor((s) => s.support);
   const audience = useEditor((s) => s.audience);
-  const updateLayer = useEditor((s) => s.updateLayer);
-  const commit = useEditor((s) => s.commit);
+  const setAudience = useEditor((s) => s.setAudience);
+  const undo = useEditor((s) => s.undo);
+  const redo = useEditor((s) => s.redo);
+  const canUndo = useEditor((s) => s.past.length > 0);
+  const canRedo = useEditor((s) => s.future.length > 0);
 
   const layers = useMemo(() => allLayers.filter((l) => l.visible), [allLayers]);
 
@@ -681,7 +687,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     if (showSupports) {
       const plate = { width: support.plateWidth, depth: support.plateFront + support.plateBack };
       for (const rig of rigs) t.extras.add(rigObjects(rig, support.trussDepth, plate));
-      for (const rig of sharedRigs) t.extras.add(sharedRigObjects(rig));
+      for (const rig of sharedRigs) t.extras.add(sharedRigObjects(rig, support.trussDepth));
     }
 
     if (showAudience && zone) {
@@ -803,12 +809,6 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   };
 
   const placing = layers.find((l) => l.id === placingId) ?? null;
-  const placement = placing ? placementFor(placing, fromCanvas) : null;
-  const setPlacement = (patch: Partial<StagePlacement>) => {
-    if (!placing || !placement) return;
-    commit();
-    updateLayer(placing.id, { stage: { ...placement, ...patch } });
-  };
 
   const assumedDepth = layers.filter((_, i) => solids[i]?.depthAssumed);
 
@@ -818,9 +818,13 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       full
       actions={
+        <>
+        <button className="btn btn--quiet" type="button" onClick={undo} disabled={!canUndo}>Undo</button>
+        <button className="btn btn--quiet" type="button" onClick={redo} disabled={!canRedo}>Redo</button>
         <button className="btn btn--secondary" type="button" onClick={snapshot} disabled={!layers.length || !!error}>
           Save PNG
         </button>
+        </>
       }
     >
       <div className="viewer3d">
@@ -897,7 +901,10 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
               <select
                 className="input"
                 value={placing?.id ?? ''}
-                onChange={(e) => setPlacingId(e.target.value || null)}
+                onChange={(e) => {
+                  setPlacingId(e.target.value || null);
+                  if (e.target.value) useEditor.getState().setSelection([e.target.value]);
+                }}
               >
                 <option value="">Choose a screen…</option>
                 {layers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -905,55 +912,16 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
             </label>
             {!placing && <p className="note">Or click a screen in the view.</p>}
 
-            {placing && placement && (
-              <>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={!placing.stage}
-                    onChange={(e) => {
-                      commit();
-                      // Taking over starts from where it already stands, so nothing jumps.
-                      updateLayer(placing.id, { stage: e.target.checked ? undefined : { ...placement } });
-                    }}
-                  />
-                  Follow the canvas
-                </label>
-                {placing.stage ? (
-                  <div className="grid2">
-                    <label className="field">
-                      <span>Across (m)</span>
-                      <NumberInput min={-500} max={500} step={0.1} value={round2(placement.x)} onChange={(x) => setPlacement({ x })} />
-                    </label>
-                    <label className="field">
-                      <span>Forward (m)</span>
-                      <NumberInput min={-500} max={500} step={0.1} value={round2(placement.z)} onChange={(z) => setPlacement({ z })} />
-                    </label>
-                    <label className="field">
-                      <span>Off the floor (m)</span>
-                      <NumberInput min={0} step={0.1} value={round2(placement.elevation)} onChange={(elevation) => setPlacement({ elevation })} />
-                    </label>
-                    <label className="field">
-                      <span>Turn (°)</span>
-                      <NumberInput min={-180} max={180} step={5} value={round2(placement.rotation)} onChange={(rotation) => setPlacement({ rotation })} />
-                    </label>
-                  </div>
-                ) : (
-                  <p className="note">
-                    Standing {fmt(placement.x)} {placement.x < 0 ? 'left' : 'right'} of centre
-                    {placement.elevation > 0 ? `, ${fmt(placement.elevation)} off the floor` : ', on the floor'}, read off
-                    its place on the canvas. Untick to set it by hand, for a side wall turned in or screens of different pitch.
-                  </p>
-                )}
-                {placing.stage && (
-                  <p className="note">
-                    Across is to the audience&rsquo;s right, forward is toward them, and a positive turn faces the screen toward
-                    stage left. The pixel map and the export do not move.
-                  </p>
-                )}
-              </>
-            )}
+            {placing && <StagePlacementFields layer={placing} />}
           </section>
+
+          {placing && (
+            <section>
+              <h4 className="viewer3d__heading">Size and shape of {placing.name}</h4>
+              <div className="grid2"><ScreenSizeFields layer={placing} /></div>
+              <ShapeSection layer={placing} />
+            </section>
+          )}
 
           <section>
             <h4 className="viewer3d__heading">What holds it up</h4>
@@ -961,6 +929,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
               <input type="checkbox" checked={showSupports} onChange={(e) => setShowSupports(e.target.checked)} />
               {support.mode === 'hanging' ? 'Flying beam and hang points' : 'Uprights, baseplates and ballast'}
             </label>
+            <div className="grid2"><SupportFields /></div>
             {supports.map((r, i) => (
               <p key={r.layerId} className="note">
                 <strong>{layers[i]?.name}:</strong>{' '}
@@ -982,7 +951,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
               </p>
             ))}
             <p className="note">
-              From Reports, Support structure, where the method, truss and wind are set.
+              The same settings as Reports, Support structure, which has the full figures.
               {solids.some((_, i) => layers[i]?.shape && layers[i].shape!.kind !== 'flat')
                 ? ' A curved wall is assessed as flat there, so its uprights are the flat answer laid along the curve.'
                 : ''}
@@ -995,8 +964,18 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
               <input type="checkbox" checked={showAudience} onChange={(e) => setShowAudience(e.target.checked)} />
               Nearest and furthest viewers
             </label>
+            <div className="grid2">
+              <label className="field">
+                <span>Nearest viewer (m)</span>
+                <NumberInput min={0.1} step={0.5} value={audience.nearestM} onChange={(nearestM) => setAudience({ nearestM })} />
+              </label>
+              <label className="field">
+                <span>Furthest viewer (m)</span>
+                <NumberInput min={0.1} step={1} value={audience.furthestM} onChange={(furthestM) => setAudience({ furthestM })} />
+              </label>
+            </div>
             <p className="note">
-              {audience.nearestM} m to {audience.furthestM} m from the front of the rig, from the Viewing section. Front
+              Measured from the front of the rig, and shared with the Viewing section. Front
               row and Back row look from a standing viewer&rsquo;s eye, 1.6 m up.
             </p>
           </section>
@@ -1012,5 +991,3 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     </Dialog>
   );
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
