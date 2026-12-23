@@ -107,7 +107,7 @@ export function whyNot(err: unknown, what: 'input' | 'window'): string {
       : 'Nothing was shared. If no list of windows appeared, allow screen recording for this browser in your computer’s privacy settings.';
   }
   if (name === 'NotFoundError' || name === 'OverconstrainedError') {
-    return 'No video input was found. Start NDI Webcam or OBS Virtual Camera, or plug in the capture card, then try again.';
+    return 'No video input was found. Start NDI Virtual Input (NDI Webcam on Windows) or OBS Virtual Camera, or plug in the capture card, then try again.';
   }
   if (name === 'NotReadableError') {
     return what === 'input'

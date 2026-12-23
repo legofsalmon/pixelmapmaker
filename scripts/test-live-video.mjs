@@ -32,7 +32,7 @@ check('a screen in the top right quarter', at(box(500, 0, 500, 250)), [0.5, 0.5,
 check('a screen half off the map reads past its edge', at(box(-500, 0, 1000, 500)), [-0.5, 0, 0.5, 1]);
 
 console.log('\nChoosing an input');
-check('feeds are told from webcams', ['NDI Webcam Video 1', 'OBS Virtual Camera', 'Cam Link 4K', 'FaceTime HD Camera', 'Logitech BRIO'].map(isFeed), [true, true, true, false, false]);
+check('feeds are told from webcams', ['NDI Webcam Video 1', 'NDI Virtual Camera', 'OBS Virtual Camera', 'Cam Link 4K', 'FaceTime HD Camera', 'Logitech BRIO'].map(isFeed), [true, true, true, true, false, false]);
 check('a refusal says where to allow it', /address bar/.test(whyNot(new DOMException('', 'NotAllowedError'), 'input')), true);
 
 console.log(`\n${passed} passed, ${failed} failed`);

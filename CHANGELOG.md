@@ -6,7 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Fixed
+
+- The live video help names the right NDI tool for a Mac (NDI Virtual Input) as
+  well as for Windows (NDI Webcam).
 
 ## 0.13.0
 

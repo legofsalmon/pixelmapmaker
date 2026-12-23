@@ -69,8 +69,9 @@ export default function LiveVideoSection({
       {error && <p className="note note--warn" role="alert">{error}</p>}
       {!source && (
         <p className="note">
-          For NDI, run NDI Webcam from the free NDI Tools and choose Resolume in it. For Spout or Syphon, use OBS with
-          its virtual camera. A capture card needs nothing else. The video stays on this computer.
+          For NDI, install the free NDI Tools, open Virtual Input on a Mac or Webcam on Windows, and choose Resolume in
+          it. For Syphon or Spout, use OBS with its virtual camera. A capture card needs nothing else. The video stays
+          on this computer.
         </p>
       )}
 
