@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.14.0
+
 ### Added
 
 - **Save a venue as an MVR**, for Light and other software that reads MVR. Walls
