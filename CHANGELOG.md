@@ -8,6 +8,13 @@ body, so this file is the source and the release is the copy.
 
 ### Added
 
+- **Bring the venue into the 3D view.** Import a DXF plan or a GLB model and
+  stand the rig in it. Each layer of a plan can be lines, walls or a platform
+  at a height you set, or hidden; layers named as walls or stages are stood up
+  for you. Set the scale by unit or by one known width, then move and turn the
+  building round the rig. Venues are kept in this browser for the next show, a
+  downloaded map carries its venue with it, and "Save as a venue file" makes a
+  file to pass on. DWG files are not read: save them as DXF, or export a GLB.
 - **Dress the stage in the 3D view.** Add performers, a guitarist, a DJ, decks,
   a drum kit, a keyboard, mic stands, wedges, speaker stacks, risers, truss
   towers and plain boxes, each at a real size you can change. "DJ set-up" adds

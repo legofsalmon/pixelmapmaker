@@ -12,6 +12,8 @@ import { FLAT_SHAPE, normaliseShape } from '@/lib/curve';
 import { DEFAULT_PICKLIST_OPTIONS, type PickListOptions } from '@/lib/picklist';
 import { DEFAULT_SUPPORT, type SupportSettings } from '@/lib/support';
 import { moveOnStage } from '@/lib/stage';
+import { normaliseShowVenue } from '@/lib/venue/file';
+import type { ShowVenue } from '@/lib/venue/types';
 import { normaliseProps, tidyProp, type StageProp } from '@/lib/stageProps';
 import { DEFAULT_POWER, type PowerSettings } from '@/lib/power';
 import { DEFAULT_EFFECT, type EffectSettings } from '@/lib/effects';
@@ -81,6 +83,7 @@ interface Snapshot {
   /** Raising a screen in 3D changes the canvas and this together, so they undo together. */
   support: SupportSettings;
   stageProps: StageProp[];
+  venue: ShowVenue | null;
 }
 
 interface EditorState extends Project {
@@ -101,6 +104,8 @@ interface EditorState extends Project {
   support: SupportSettings;
   /** People, decks and staging in the 3D view. Scenery: nothing else reads it. */
   stageProps: StageProp[];
+  /** The building the 3D view stands the rig in. Its drawing is kept apart; see lib/venue/library. */
+  venue: ShowVenue | null;
   power: PowerSettings;
   effect: EffectSettings;
   audience: AudienceSettings;
@@ -150,6 +155,8 @@ interface EditorState extends Project {
   addProps: (props: StageProp[]) => void;
   updateProp: (id: string, patch: Partial<Omit<StageProp, 'id' | 'kind'>>) => void;
   removeProp: (id: string) => void;
+  /** `undoable` is false for a slider, which would fill the history with every step of a drag. */
+  setVenue: (venue: ShowVenue | null, undoable?: boolean) => void;
   setPower: (patch: Partial<PowerSettings>) => void;
   setEffect: (patch: Partial<EffectSettings>) => void;
   setAudience: (patch: Partial<AudienceSettings>) => void;
@@ -176,6 +183,7 @@ const snapshot = (s: EditorState): Snapshot => ({
   layers: s.layers.map((l) => ({ ...l })),
   support: s.support,
   stageProps: s.stageProps,
+  venue: s.venue,
 });
 
 const initialCanvas: Project['canvas'] = {
@@ -202,6 +210,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   pickList: DEFAULT_PICKLIST_OPTIONS,
   support: DEFAULT_SUPPORT,
   stageProps: [],
+  venue: null,
   power: DEFAULT_POWER,
   effect: DEFAULT_EFFECT,
   audience: DEFAULT_AUDIENCE,
@@ -229,6 +238,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         layers: previous.layers,
         support: previous.support,
         stageProps: previous.stageProps,
+        venue: previous.venue,
         selectedIds: s.selectedIds.filter((id) => previous.layers.some((l) => l.id === id)),
       };
     }),
@@ -244,6 +254,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         layers: next.layers,
         support: next.support,
         stageProps: next.stageProps,
+        venue: next.venue,
         selectedIds: s.selectedIds.filter((id) => next.layers.some((l) => l.id === id)),
       };
     }),
@@ -466,6 +477,10 @@ export const useEditor = create<EditorState>((set, get) => ({
     get().commit();
     set((s) => ({ stageProps: s.stageProps.filter((p) => p.id !== id) }));
   },
+  setVenue: (venue, undoable = true) => {
+    if (undoable) get().commit();
+    set({ venue });
+  },
   setPower: (patch) => set((s) => ({ power: { ...s.power, ...patch } })),
   setEffect: (patch) => set((s) => ({ effect: { ...s.effect, ...patch } })),
   setAudience: (patch) => set((s) => ({ audience: { ...s.audience, ...patch } })),
@@ -543,6 +558,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       support: { ...s.support, ...(project as { support?: Partial<SupportSettings> }).support },
       // A map without any has an empty stage, not the last map's.
       stageProps: normaliseProps((project as { stageProps?: unknown }).stageProps),
+      venue: normaliseShowVenue((project as { venue?: unknown }).venue),
       power: { ...s.power, ...(project as { power?: Partial<PowerSettings> }).power },
       effect: { ...s.effect, ...(project as { effect?: Partial<EffectSettings> }).effect },
       audience: { ...s.audience, ...(project as { audience?: Partial<AudienceSettings> }).audience },
@@ -561,11 +577,11 @@ export const useEditor = create<EditorState>((set, get) => ({
      * new map wants a clean canvas and the empty state's guidance — not an
      * arbitrary cabinet they did not choose.
      */
-    set({ name: 'Untitled map', canvas: initialCanvas, layers: [], selectedIds: [], stageProps: [] });
+    set({ name: 'Untitled map', canvas: initialCanvas, layers: [], selectedIds: [], stageProps: [], venue: null });
   },
 
   serialise: () => {
-    const { name, canvas, layers, processorId, cabling, pickList, support, stageProps, power, effect, audience, ambient, st2110, customProcessors } =
+    const { name, canvas, layers, processorId, cabling, pickList, support, stageProps, venue, power, effect, audience, ambient, st2110, customProcessors } =
       get();
     return JSON.stringify(
       {
@@ -579,6 +595,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         pickList,
         support,
         stageProps,
+        venue,
         power,
         effect,
         audience,
@@ -671,6 +688,7 @@ export async function restoreProject() {
     useEditor.setState({
       name: typeof parsed?.name === 'string' ? parsed.name : 'Untitled map',
       stageProps: normaliseProps(parsed?.stageProps),
+      venue: normaliseShowVenue(parsed?.venue),
       canvas: { ...initialCanvas, ...(parsed?.canvas as object) },
       // A project saved before shapes existed has no shape on its layers, and
       // a hand-edited one may have a half-written shape. Both come back flat.

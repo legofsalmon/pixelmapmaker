@@ -11,6 +11,7 @@ import {
   type SaveSummary,
 } from '@/lib/projectStore';
 import { exportProjectJson, readProjectFile } from '@/lib/export';
+import { takeVenueOut, withVenueInside } from '@/lib/venueProject';
 import ConfirmDialog from './ConfirmDialog';
 import Dialog from './Dialog';
 
@@ -135,7 +136,11 @@ export default function SaveDialog({ onClose, mode = 'save' }: { onClose: () => 
             <button
               className="btn btn--secondary"
               type="button"
-              onClick={() => exportProjectJson(name, serialise())}
+              onClick={async () => {
+                const { json, missing } = await withVenueInside(serialise());
+                exportProjectJson(name, json);
+                if (missing) setError('Downloaded without the venue drawing, which is not in this browser.');
+              }}
             >
               Download .pixelmap.json
             </button>
@@ -194,7 +199,7 @@ export default function SaveDialog({ onClose, mode = 'save' }: { onClose: () => 
                   if (!file) return;
                   setError(null);
                   try {
-                    loadIntoEditor(await readProjectFile(file));
+                    loadIntoEditor(await takeVenueOut(await readProjectFile(file)));
                     onClose();
                   } catch (err) {
                     setError(err instanceof Error ? err.message : 'Could not open that file.');

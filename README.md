@@ -50,6 +50,8 @@ for the full feature review those two drove.
   the pixel map stays as it is
 - People, decks, drums, speakers, risers and truss at real sizes, to judge a
   wall against what stands in front of it
+- The venue round it all, from a DXF plan with its walls and stage stood up, or
+  a GLB model; kept for the next show and carried inside a downloaded map
 - The support from the support report: truss uprights, baseplates and
   ballast, or a flying beam and hang points
 - The audience from the Viewing section on the floor, and views from a

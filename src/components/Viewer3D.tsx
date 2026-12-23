@@ -26,6 +26,8 @@ import { audienceZone, rigForSharedTruss, rigForWall, type AudienceZone, type Sh
 import { sharedTrusses } from '@/lib/sharedTruss';
 import { propModel } from '@/lib/propModels';
 import { propLabel, standingHeight } from '@/lib/stageProps';
+import { drawModel, drawPlan, readModel } from '@/lib/venue/draw';
+import { findVenue } from '@/lib/venue/library';
 import { prefersReducedMotion } from '@/lib/motion';
 import { CHROME } from '@/lib/chrome';
 import type { Layer } from '@/lib/types';
@@ -35,6 +37,7 @@ import ScreenSizeFields from './ScreenSizeFields';
 import ShapeSection from './ShapeSection';
 import StagePlacementFields from './StagePlacementFields';
 import StagePropsSection from './StagePropsSection';
+import VenueSection, { type VenueState } from './VenueSection';
 import SupportFields from './SupportFields';
 
 type View = 'front' | 'back' | 'top' | 'side' | 'angle' | 'front-row' | 'back-row';
@@ -323,8 +326,7 @@ interface Rig {
  * Point the camera at the whole rig from one of the named directions, or from
  * a viewer's eye in the front or back row.
  */
-function aimCamera(t: Rig, solids: WallSolid[], view: View, instant: boolean, zone?: AudienceZone | null) {
-  const bounds = sceneBounds(solids);
+function aimCamera(t: Rig, bounds: { min: Vec3; max: Vec3 }, view: View, instant: boolean, zone?: AudienceZone | null) {
   const centre = new THREE.Vector3(
     (bounds.min[0] + bounds.max[0]) / 2,
     (bounds.min[1] + bounds.max[1]) / 2,
@@ -385,6 +387,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
   const stageProps = useEditor((s) => s.stageProps);
+  const venue = useEditor((s) => s.venue);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
 
@@ -399,6 +402,11 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     () => selectedIds.find((id) => allLayers.some((l) => l.id === id && l.visible)) ?? null
   );
   const [propId, setPropId] = useState<string | null>(null);
+  const [movingVenue, setMovingVenue] = useState(false);
+  const [venueState, setVenueState] = useState<VenueState | null>(null);
+  const [venueTries, setVenueTries] = useState(0);
+  /** The model of the venue in hand, read once and stood up again whenever its settings change. */
+  const [venueModel, setVenueModel] = useState<{ id: string; root: THREE.Object3D } | null>(null);
   const [handles, setHandles] = useState<'translate' | 'rotate'>('translate');
   const [error, setError] = useState<string | null>(() => (hasWebGl() ? null : NO_WEBGL));
 
@@ -449,6 +457,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     /** The outline round the screen being placed. */
     picked: THREE.Group;
     props: THREE.Group;
+    venue: THREE.Group;
     /** The arrows or ring on whatever is picked, and the point they hold it by. */
     gizmo: TransformControls;
     pivot: THREE.Object3D;
@@ -499,7 +508,8 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const picked = new THREE.Group();
     const props = new THREE.Group();
     const pivot = new THREE.Object3D();
-    scene.add(walls, furniture, extras, picked, props, pivot);
+    const building = new THREE.Group();
+    scene.add(building, walls, furniture, extras, picked, props, pivot);
 
     // After the orbit controls, so it can switch them off for the length of a drag.
     const gizmo = new TransformControls(camera, canvas);
@@ -510,7 +520,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const gl = renderer.getContext();
     const maxTexture = Math.min(MAX_TEXTURE, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
 
-    three.current = { renderer, scene, camera, controls, walls, furniture, extras, picked, props, gizmo, pivot, faces: [], maxTexture, flight: null, framed: false };
+    three.current = { renderer, scene, camera, controls, walls, furniture, extras, picked, props, venue: building, gizmo, pivot, faces: [], maxTexture, flight: null, framed: false };
 
     const resize = () => {
       const w = box.clientWidth;
@@ -556,7 +566,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     };
 
     // What the pivot holds, and where it was when the drag began.
-    const held = () => pivot.userData.holds as { kind: 'screen' | 'prop'; id: string } | undefined;
+    const held = () => pivot.userData.holds as { kind: 'screen' | 'prop' | 'venue'; id: string } | undefined;
     const start = new THREE.Matrix4();
     const propState = (id: string) => {
       const all = useEditor.getState().stageProps;
@@ -568,10 +578,16 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const follow = () => {
       const what = held();
       if (!what) return;
-      pivot.position.y = Math.max(0, pivot.position.y);
+      // The building's floor can be below the rig's, when the rig is on a stage.
+      if (what.kind !== 'venue') pivot.position.y = Math.max(0, pivot.position.y);
       pivot.position.x = THREE.MathUtils.clamp(pivot.position.x, -FURTHEST_DRAG, FURTHEST_DRAG);
       pivot.position.z = THREE.MathUtils.clamp(pivot.position.z, -FURTHEST_DRAG, FURTHEST_DRAG);
       pivot.updateMatrix();
+      if (what.kind === 'venue') {
+        building.position.copy(pivot.position);
+        building.quaternion.copy(pivot.quaternion);
+        return;
+      }
       if (what.kind === 'prop') {
         const group = props.children.find((g) => g.userData.propId === what.id);
         group?.position.copy(pivot.position);
@@ -608,6 +624,11 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       };
       if (what.kind === 'screen') {
         useEditor.getState().placeFreely(what.id, { ...place, elevation: round2(pivot.position.y) });
+        return;
+      }
+      if (what.kind === 'venue') {
+        const { venue: here, setVenue } = useEditor.getState();
+        if (here) setVenue({ ...here, placement: { ...place, elevation: round2(pivot.position.y) } });
         return;
       }
       const now = propState(what.id);
@@ -698,6 +719,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > CLICK_SLOP) return;
       const hit = thingAt(e);
       if (!hit) return;
+      setMovingVenue(false);
       if (hit.kind === 'prop') {
         setPropId(hit.id);
         setPlacingId(null);
@@ -734,6 +756,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       gizmo.detach();
       gizmo.dispose();
       disposeGroup(props);
+      disposeGroup(building);
       disposeGroup(picked);
       observer.disconnect();
       controls.dispose();
@@ -847,7 +870,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     // person put it, so editing a placement does not throw the view about.
     if (!t.framed && solids.length) {
       t.framed = true;
-      aimCamera(t, solids, 'angle', true);
+      aimCamera(t, sceneBounds(solids), 'angle', true);
     }
   }, [layers, solids, overlays, showData, showPower, animated, paintFace, logosReady]);
 
@@ -895,31 +918,94 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       t.props.add(holder);
     }
     // A stage dressed before there is a screen still needs somewhere to look from.
-    if (!t.framed && !solids.length && stageProps.length) aimCamera(t, solids, 'angle', true);
+    if (!t.framed && !solids.length && stageProps.length) aimCamera(t, sceneBounds(solids), 'angle', true);
   }, [stageProps, propId, solids]);
+
+  // The venue's geometry, fetched when the map names a different one.
+  const venueId = venue?.def.id;
+  useEffect(() => {
+    if (!venueId) return;
+    let live = true;
+    let root: THREE.Object3D | null = null;
+    void (async () => {
+      const found = await findVenue(venueId);
+      if (!live) return;
+      if (!found) return setVenueState({ id: venueId, state: 'missing' });
+      const { geometry } = found;
+      if (geometry.kind === 'plan') return setVenueState({ id: venueId, state: 'ready', geometry });
+      try {
+        root = await readModel(geometry.glb);
+        if (!live) return disposeGroup(root);
+        const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+        setVenueModel({ id: venueId, root });
+        setVenueState({ id: venueId, state: 'ready', geometry, size: [size.x, size.y, size.z] });
+      } catch (err) {
+        if (live) setVenueState({ id: venueId, state: 'failed', why: err instanceof Error ? err.message : 'That model could not be read.' });
+      }
+    })();
+    return () => {
+      live = false;
+      if (root) disposeGroup(root);
+    };
+  }, [venueId, venueTries]);
+
+  // The building itself: redrawn for its layers and scale, only moved for its place.
+  const venueDef = venue?.def;
+  const venueOpacity = venue?.opacity ?? 1;
+  useEffect(() => {
+    const t = three.current;
+    if (!t || !venueDef || venueState?.state !== 'ready' || venueState.id !== venueDef.id) return;
+    const { geometry } = venueState;
+    if (geometry.kind === 'plan') {
+      const drawn = drawPlan(venueDef, geometry.layers, venueOpacity);
+      t.venue.add(drawn);
+      return () => {
+        drawn.removeFromParent();
+        disposeGroup(drawn);
+      };
+    }
+    if (venueModel?.id !== venueDef.id) return;
+    const drawn = drawModel(venueDef, venueModel.root, venueOpacity);
+    t.venue.add(drawn);
+    // The model outlives this drawing of it, so it is only taken down, not thrown away.
+    return () => { drawn.removeFromParent(); };
+  }, [venueDef, venueOpacity, venueState, venueModel]);
+
+  const venuePlacement = venue?.placement;
+  useEffect(() => {
+    const t = three.current;
+    if (!t || !venuePlacement) return;
+    t.venue.position.set(venuePlacement.x, venuePlacement.elevation, venuePlacement.z);
+    t.venue.rotation.set(0, THREE.MathUtils.degToRad(venuePlacement.rotation), 0);
+  }, [venuePlacement]);
 
   // The handles, on whichever screen or prop is picked.
   useEffect(() => {
     const t = three.current;
     if (!t) return;
-    const prop = stageProps.find((p) => p.id === propId);
-    const layer = prop ? undefined : layers.find((l) => l.id === placingId);
-    if (!prop && !layer) {
+    const building = movingVenue ? venue : null;
+    const prop = building ? undefined : stageProps.find((p) => p.id === propId);
+    const layer = prop || building ? undefined : layers.find((l) => l.id === placingId);
+    if (!prop && !layer && !building) {
       t.pivot.userData.holds = undefined;
       t.gizmo.detach();
       return;
     }
-    const at = prop
+    const at = building
+      ? building.placement
+      : prop
       ? { ...prop, elevation: standingHeight(stageProps, prop) + prop.elevation }
       : placementFor(layer!, fromCanvas);
     t.pivot.position.set(at.x, at.elevation, at.z);
     t.pivot.rotation.set(0, THREE.MathUtils.degToRad(at.rotation), 0);
-    t.pivot.userData.holds = prop ? { kind: 'prop', id: prop.id } : { kind: 'screen', id: layer!.id };
+    t.pivot.userData.holds = building
+      ? { kind: 'venue', id: building.def.id }
+      : prop ? { kind: 'prop', id: prop.id } : { kind: 'screen', id: layer!.id };
     t.gizmo.setMode(handles);
     // Everything here stands upright, so the only turn is in plan.
     t.gizmo.showX = t.gizmo.showZ = handles === 'translate';
     t.gizmo.attach(t.pivot);
-  }, [stageProps, propId, layers, placingId, fromCanvas, handles]);
+  }, [stageProps, propId, layers, placingId, fromCanvas, handles, movingVenue, venue]);
 
   // Supports and audience, on their own so switching either off is instant.
   useEffect(() => {
@@ -1005,7 +1091,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   }, [animated, paintFace]);
 
   const flyTo = (next: View) => {
-    if (three.current) aimCamera(three.current, solids, next, false, zone);
+    if (three.current) aimCamera(three.current, sceneBounds(solids), next, false, zone);
     setView(next);
   };
 
@@ -1063,10 +1149,19 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     }, 'image/png');
   };
 
+  const showVenue = () => {
+    const t = three.current;
+    if (!t) return;
+    t.venue.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(t.venue);
+    if (!box.isEmpty()) aimCamera(t, { min: box.min.toArray(), max: box.max.toArray() }, 'angle', false);
+  };
+
   const placing = layers.find((l) => l.id === placingId) ?? null;
   const pickedProp = stageProps.find((p) => p.id === propId) ?? null;
   const stageBounds = sceneBounds(solids);
   const pickProp = (id: string | null) => {
+    setMovingVenue(false);
     setPropId(id);
     if (id) setPlacingId(null);
   };
@@ -1148,13 +1243,17 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
               ))}
             </div>
             <p className="note">
-              {pickedProp
+              {movingVenue && venue
+                ? `The handles move ${venue.def.name} round the rig.`
+                : pickedProp
                 ? `${propLabel(stageProps, pickedProp)} is picked. Drag it across the floor, or use its handles.`
                 : placing
                   ? `${placing.name} is picked. Its handles move it in the room only: the pixel map and its exports stay as they are.`
                   : 'Click a screen or anything on the stage to pick it, then drag its handles.'}
             </p>
           </section>
+
+          <VenueSection loaded={venueState} moving={movingVenue} onMove={setMovingVenue} onShowAll={showVenue} onAdopt={() => setVenueTries((n) => n + 1)} />
 
           <StagePropsSection
             pickedId={propId}
@@ -1189,6 +1288,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
                 onChange={(e) => {
                   setPlacingId(e.target.value || null);
                   setPropId(null);
+                  setMovingVenue(false);
                   if (e.target.value) useEditor.getState().setSelection([e.target.value]);
                 }}
               >
