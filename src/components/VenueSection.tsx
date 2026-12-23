@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '@/state/store';
 import { packVenue } from '@/lib/venue/file';
 
-import { VENUE_ACCEPT, importVenue } from '@/lib/venue/importVenue';
+import { VENUE_ACCEPT, importVenue, type ImportedVenue } from '@/lib/venue/importVenue';
 import { findVenue, forgetVenue, keepVenue, listVenues, rememberSettings } from '@/lib/venue/library';
 import { middleOf, planExtent, shownIn } from '@/lib/venue/plan';
 import type { LayerUse, VenueDef, VenueGeometry, VenueLayer, VenuePlacement } from '@/lib/venue/types';
 import ConfirmDialog from './ConfirmDialog';
 import NumberInput from './NumberInput';
 import Section from './Section';
+import VenueFeed from './VenueFeed';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -72,12 +73,12 @@ export default function VenueSection({
     onAdopt();
   };
 
-  const bringIn = async (file: File) => {
+  const bringIn = async (get: () => Promise<ImportedVenue>) => {
     setBusy(true);
     setError(null);
     setNotes([]);
     try {
-      const { def, geometry, notes: said } = await importVenue(file.name, await file.arrayBuffer());
+      const { def, geometry, notes: said } = await get();
       try {
         await keepVenue(def, geometry);
       } catch {
@@ -172,7 +173,7 @@ export default function VenueSection({
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
-            if (file) void bringIn(file);
+            if (file) void bringIn(async () => importVenue(file.name, await file.arrayBuffer()));
           }}
         />
       </div>
@@ -194,6 +195,7 @@ export default function VenueSection({
           </select>
         </label>
       )}
+      <VenueFeed busy={busy} onPick={bringIn} />
       {error && <p className="note note--warn" role="alert">{error}</p>}
       {notes.map((n) => <p key={n} className="note note--warn">{n}</p>)}
 

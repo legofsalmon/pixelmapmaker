@@ -6,7 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+- **Venues from Session Hire.** Under The venue in the 3D view, connect a venue
+  library with a private link from Session Hire, then choose a venue and its 3D
+  plan is brought in. The link is kept in your browser, never in a map. A venue
+  you have opened stays in the browser, so it is there with no internet.
 
 ## 0.14.0
 

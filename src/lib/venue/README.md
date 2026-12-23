@@ -14,6 +14,8 @@ against that hash, so a change made in the wrong place fails there.
 - `importVenue.ts`: a file in, a venue out, or an error that says what to do.
 - `dxf.ts`, `plan.ts`: reading a drawing and making sense of its layers.
 - `file.ts`: the venue file, `letissier/venue` version 1.
+- `feed.ts`: a company's own library of venues, read by a private link. Session
+  Hire is the one that has it; the shape is `letissier/venue-feed` version 1.
 - `draw.ts`: draws it with three.js.
 - `mvr.ts`, `zip.ts`: a drawn venue as an MVR scene, for lighting software.
 - `library.ts`: the browser's own store of venues. Not copied, since each app
