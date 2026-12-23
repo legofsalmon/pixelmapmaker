@@ -6,7 +6,15 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+
+- **Live video on the screens in the 3D view.** Play Resolume, or anything
+  else, on the walls: from NDI Webcam, OBS Virtual Camera or a capture card, by
+  sharing a window, or from a video file. Each screen shows its own part of the
+  map, so a wrong slice or a swapped screen shows up before the rig does. Say
+  how the map sits in the picture (fitted, stretched, pixel for pixel or set by
+  hand) and fade the map's own drawing over the video to check they line up.
+  The video stays on your computer and is never saved with the map.
 
 ## 0.12.0
 

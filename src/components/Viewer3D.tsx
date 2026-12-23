@@ -28,10 +28,13 @@ import { propModel } from '@/lib/propModels';
 import { propLabel, standingHeight } from '@/lib/stageProps';
 import { drawModel, drawPlan, readModel } from '@/lib/venue/draw';
 import { findVenue } from '@/lib/venue/library';
+import { liveLook, liveMaterial, mapInPicture, mapUvs } from '@/lib/liveVideo';
+import { useLiveVideo } from '@/lib/useLiveVideo';
 import { prefersReducedMotion } from '@/lib/motion';
 import { CHROME } from '@/lib/chrome';
 import type { Layer } from '@/lib/types';
 import Dialog from './Dialog';
+import LiveVideoSection, { type LiveSettings } from './LiveVideoSection';
 import NumberInput from './NumberInput';
 import ScreenSizeFields from './ScreenSizeFields';
 import ShapeSection from './ShapeSection';
@@ -306,11 +309,16 @@ function disposeGroup(group: THREE.Object3D) {
     mesh.geometry?.dispose?.();
     const materials = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
     for (const m of materials) {
-      (m as THREE.MeshBasicMaterial).map?.dispose();
+      const { map } = m as THREE.MeshBasicMaterial;
+      // The live video is shared by every screen and outlives any one drawing of them.
+      if (!(map as THREE.VideoTexture | null)?.isVideoTexture) map?.dispose();
       m.dispose();
     }
   });
 }
+
+/** How the last live video was framed, for when the view is opened again. */
+let lastLive: LiveSettings = { framing: 'fit', custom: { x: 0, y: 0, width: 1920, height: 1080 }, over: 0 };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 /** As far from the middle as a drag can put something, so a flat view cannot fling it away. */
@@ -409,6 +417,11 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   const [venueModel, setVenueModel] = useState<{ id: string; root: THREE.Object3D } | null>(null);
   const [handles, setHandles] = useState<'translate' | 'rotate'>('translate');
   const [error, setError] = useState<string | null>(() => (hasWebGl() ? null : NO_WEBGL));
+
+  const live = useLiveVideo();
+  const [liveSettings, setLiveSettings] = useState(lastLive);
+  const look = useRef(liveLook());
+  const liveTexture = live.source?.texture ?? null;
 
   /*
    * The back always carries every chain, whatever the canvas overlays are
@@ -760,6 +773,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       disposeGroup(picked);
       observer.disconnect();
       controls.dispose();
+      for (const face of three.current?.faces ?? []) face.texture.dispose();
       disposeGroup(walls);
       disposeGroup(furniture);
       disposeGroup(extras);
@@ -799,10 +813,22 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     [canvasSettings, effect]
   );
 
+  const { width: mapWidth, height: mapHeight } = canvasSettings;
+  useEffect(() => {
+    lastLive = liveSettings;
+    look.current.over.value = liveSettings.over;
+    if (!live.source) return;
+    const { width, height } = live.source;
+    const part = mapInPicture(liveSettings.framing, live.source, { width: mapWidth, height: mapHeight }, liveSettings.custom);
+    look.current.part.value.set(part.x / width, part.y / height, part.width / width, part.height / height);
+  }, [live.source, liveSettings, mapWidth, mapHeight]);
+
   // The walls, rebuilt whenever anything about them changes.
   useEffect(() => {
     const t = three.current;
     if (!t) return;
+    // A live face holds its drawing out of disposeGroup's sight.
+    for (const face of t.faces) face.texture.dispose();
     disposeGroup(t.walls);
     t.walls.clear();
     disposeGroup(t.furniture);
@@ -834,9 +860,14 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       rearTexture.colorSpace = THREE.SRGBColorSpace;
       rearTexture.anisotropy = anisotropy;
 
-      const mesh = new THREE.Mesh(wallGeometry(solid), [
+      const geometry = wallGeometry(solid);
+      if (liveTexture) {
+        const uv1 = mapUvs(geometry.getAttribute('uv').array, rect, canvasSettings);
+        geometry.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
+      }
+      const mesh = new THREE.Mesh(geometry, [
         // An LED face makes its own light, so the room's lighting does not shade it.
-        new THREE.MeshBasicMaterial({ map: faceTexture }),
+        liveTexture ? liveMaterial(liveTexture, faceTexture, look.current) : new THREE.MeshBasicMaterial({ map: faceTexture }),
         // The back is lit evenly too: it is a diagram first, and shading half
         // of it into the dark would hide the half someone is looking for.
         new THREE.MeshBasicMaterial({ map: rearTexture }),
@@ -872,7 +903,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       t.framed = true;
       aimCamera(t, sceneBounds(solids), 'angle', true);
     }
-  }, [layers, solids, overlays, showData, showPower, animated, paintFace, logosReady]);
+  }, [layers, solids, overlays, showData, showPower, animated, paintFace, logosReady, liveTexture, canvasSettings]);
 
   // An outline on the screen being placed, so a click shows what it chose.
   useEffect(() => {
@@ -1252,6 +1283,13 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
                   : 'Click a screen or anything on the stage to pick it, then drag its handles.'}
             </p>
           </section>
+
+          <LiveVideoSection
+            live={live}
+            map={canvasSettings}
+            settings={liveSettings}
+            onChange={(patch) => setLiveSettings((s) => ({ ...s, ...patch }))}
+          />
 
           <VenueSection loaded={venueState} moving={movingVenue} onMove={setMovingVenue} onShowAll={showVenue} onAdopt={() => setVenueTries((n) => n + 1)} />
 
