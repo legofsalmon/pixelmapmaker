@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.12.0
+
 ### Added
 
 - **Bring the venue into the 3D view.** Import a DXF plan or a GLB model and
