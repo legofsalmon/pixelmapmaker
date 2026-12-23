@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+_Nothing yet._
+
+## 0.13.0
+
 ### Added
 
 - **Live video on the screens in the 3D view.** Play Resolume, or anything
