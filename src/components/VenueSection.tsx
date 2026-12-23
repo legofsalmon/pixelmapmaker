@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '@/state/store';
 import { packVenue } from '@/lib/venue/file';
+
 import { VENUE_ACCEPT, importVenue } from '@/lib/venue/importVenue';
 import { findVenue, forgetVenue, keepVenue, listVenues, rememberSettings } from '@/lib/venue/library';
 import { middleOf, planExtent, shownIn } from '@/lib/venue/plan';
@@ -117,12 +118,35 @@ export default function VenueSection({
   const saveFile = async () => {
     const found = def && (await findVenue(def.id));
     if (!def || !found) return setError('The drawing for this venue is not in this browser, so there is nothing to save.');
-    const url = URL.createObjectURL(new Blob([JSON.stringify(packVenue(def, found.geometry))], { type: 'application/json' }));
+    download(new Blob([JSON.stringify(packVenue(def, found.geometry))], { type: 'application/json' }), 'venue.json');
+  };
+
+  const download = (blob: Blob, ending: string) => {
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${def.name.replace(/[^a-z0-9-_]+/gi, '_') || 'venue'}.venue.json`;
+    a.download = `${def!.name.replace(/[^a-z0-9-_]+/gi, '_') || 'venue'}.${ending}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
+
+  /** Where it stands here, so it lands in the same place round the same stage. */
+  const saveMvr = async () => {
+    if (!venue || !ready) return;
+    setError(null);
+    try {
+      const [{ drawModel, drawPlan, readModel }, { mvrOf, objectsIn }] = await Promise.all([import('@/lib/venue/draw'), import('@/lib/venue/mvr')]);
+      const { def: d, placement: at } = venue;
+      const g = ready.geometry;
+      const drawn = g.kind === 'plan' ? drawPlan(d, g.layers, 1) : drawModel(d, await readModel(g.glb), 1);
+      drawn.position.set(at.x, at.elevation, at.z);
+      drawn.rotation.y = (at.rotation * Math.PI) / 180;
+      const objects = objectsIn(drawn);
+      if (!objects.length) return setError('An MVR holds solid things only. Set a layer as walls or a platform first.');
+      download(new Blob([mvrOf(d.name, d.id, objects)], { type: 'application/octet-stream' }), 'mvr');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The MVR could not be made.');
+    }
   };
 
   const others = kept.filter((k) => k.id !== id);
@@ -281,6 +305,7 @@ export default function VenueSection({
               </button>
             )}
             <button className="btn btn--secondary" type="button" disabled={!ready} onClick={saveFile}>Save as a venue file</button>
+            <button className="btn btn--secondary" type="button" disabled={!ready} title="For Light and other software that reads MVR. Lines on the floor are left out." onClick={saveMvr}>Save as MVR</button>
             <button className="btn btn--quiet" type="button" onClick={() => { setVenue(null); onMove(false); setNotes([]); }}>
               Take it out of this map
             </button>

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Sorted, because the hash is taken in this order and each app takes it again.
-export const SHARED = ['draw.ts', 'dxf.ts', 'file.ts', 'importVenue.ts', 'plan.ts', 'types.ts'];
+export const SHARED = ['draw.ts', 'dxf.ts', 'file.ts', 'importVenue.ts', 'mvr.ts', 'plan.ts', 'types.ts', 'zip.ts'];
 const from = fileURLToPath(new URL('../src/lib/venue/', import.meta.url));
 
 const to = process.argv[2];

@@ -136,6 +136,41 @@ console.log('\nA 3D model');
   await throws('something else named .glb', () => importVenue('x.glb', new ArrayBuffer(40)), /GLB/);
 }
 
+console.log('\nAs an MVR');
+{
+  const { objectsIn, mvrOf } = await import('../src/lib/venue/mvr.ts');
+  const { zip, crc32 } = await import('../src/lib/venue/zip.ts');
+  const THREE = await import('three');
+  const square = (x, w) => ({ closed: true, points: [x, 0, x + w, 0, x + w, w, x, w] });
+  const layers = [{ name: 'DECK', lines: [square(0, 4), square(10, 2)] }, { name: 'WALL', lines: [square(-5, 20)] }, { name: 'NOTE', lines: [square(0, 90)] }];
+  const planDef = { id: 'ab'.repeat(16), name: 'Hall & <Bar>', kind: 'plan', fileName: 'h.dxf', metresPerUnit: 1, origin: [0, 0], zUp: false, layers: [{ name: 'DECK', use: 'platform', height: 1.2 }, { name: 'WALL', use: 'walls', height: 5 }, { name: 'NOTE', use: 'lines', height: 3 }] };
+  const drawn = drawPlan(planDef, layers, 1);
+  drawn.position.set(100, -1, 0);
+  const objects = objectsIn(drawn);
+  check('each platform is its own object, the walls another, and the lines stay behind', objects.length === 3, objects.length);
+  const box = (o) => new THREE.Box3().setFromArray(o.positions);
+  const decks = objects.filter((o) => o.name.startsWith('Platform')).map(box);
+  check('where they stand, not where they were drawn', close(decks[0].min.x, 100) && close(decks[0].max.x, 104) && close(decks[1].min.x, 110) && close(decks[0].min.y, -1) && close(decks[0].max.y, 0.2) && close(decks[0].max.z, 0) && close(decks[0].min.z, -4));
+  const facing = (o) => {
+    let v = 0;
+    const at = (i) => new THREE.Vector3().fromArray(o.positions, o.indices[i] * 3);
+    for (let i = 0; i < o.indices.length; i += 3) v += at(i).dot(at(i + 1).cross(at(i + 2))) / 6;
+    return v;
+  };
+  drawn.scale.x = -1;
+  const mirrored = objectsIn(drawn).filter((o) => o.name.startsWith('Platform'));
+  check('faces point outward, mirrored or not', close(facing(objects.find((o) => o.name === 'Platform 1')), 19.2, 0.01) && close(facing(mirrored[0]), 19.2, 0.01), facing(mirrored[0]));
+  const bytes = mvrOf(planDef.name, planDef.id, objects);
+  const text = new TextDecoder().decode(bytes);
+  check('names are safe in the scene', text.includes('name="Hall &#38; &#60;Bar&#62;"'));
+  const ids = [...text.matchAll(/uuid="([^"]+)"/g)].map((m) => m[1]);
+  check('every object has its own id', new Set(ids).size === 4 && ids.every((i) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/.test(i)));
+  const start = bytes.length - 22;
+  check('the zip counts four files', new DataView(bytes.buffer).getUint16(start + 10, true) === 4);
+  const raw = zip([{ name: 'a', bytes: new Uint8Array([0, 255, 128]) }]);
+  check('bytes go in untouched', new DataView(raw.buffer).getUint32(14, true) === crc32(new Uint8Array([0, 255, 128])) && raw[32] === 255);
+}
+
 console.log('\nCarried with a map');
 {
   await keepVenue(def, geometry).catch(() => {});

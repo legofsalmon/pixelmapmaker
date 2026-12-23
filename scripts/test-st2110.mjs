@@ -30,7 +30,7 @@ const {
   sdpForFlow,
   sharesControlMac,
 } = await import('../src/lib/st2110.ts');
-const { crc32, zip } = await import('../src/lib/zip.ts');
+const { crc32, zip } = await import('../src/lib/venue/zip.ts');
 
 let passed = 0;
 let failed = 0;

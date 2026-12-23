@@ -1,5 +1,5 @@
 /**
- * A zip file of text files, stored rather than compressed.
+ * A zip file, stored rather than compressed.
  *
  * Browsers will not start several downloads from one click, and a plan with a
  * dozen flows has a dozen SDP files, so they leave as one archive. SDP files
@@ -30,7 +30,7 @@ function dosTime(date: Date) {
   return { time, day };
 }
 
-export function zip(files: Array<{ name: string; text: string }>, date = new Date()): Uint8Array<ArrayBuffer> {
+export function zip(files: Array<{ name: string; text: string } | { name: string; bytes: Uint8Array }>, date = new Date()): Uint8Array<ArrayBuffer> {
   const encoder = new TextEncoder();
   const { time, day } = dosTime(date);
   const locals: Uint8Array[] = [];
@@ -39,7 +39,7 @@ export function zip(files: Array<{ name: string; text: string }>, date = new Dat
 
   for (const file of files) {
     const name = encoder.encode(file.name);
-    const data = encoder.encode(file.text);
+    const data = 'text' in file ? encoder.encode(file.text) : file.bytes;
     const crc = crc32(data);
 
     // Both headers share these fields: version needed (2.0), flags (bit 11:

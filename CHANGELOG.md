@@ -6,6 +6,12 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+### Added
+
+- **Save a venue as an MVR**, for Light and other software that reads MVR. Walls
+  and platforms go across standing where they stand here. Lines on the floor are
+  left out, because an MVR only holds solid things.
+
 ### Changed
 
 - GLB venues compressed with meshopt now open.

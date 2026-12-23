@@ -19,7 +19,7 @@ import {
   type Sampling,
   type Transport,
 } from '@/lib/st2110';
-import { zip } from '@/lib/zip';
+import { zip } from '@/lib/venue/zip';
 import NumberInput from './NumberInput';
 
 function downloadZip(name: string, bytes: Uint8Array<ArrayBuffer>) {
