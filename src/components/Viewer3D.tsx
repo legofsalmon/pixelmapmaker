@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useEditor } from '@/state/store';
 import { cablingForProject, processorsRequired, runOverlays } from '@/lib/cabling';
@@ -23,6 +24,8 @@ import { loadLayerLogos } from '@/lib/logos';
 import { supportForLayer } from '@/lib/support';
 import { audienceZone, rigForSharedTruss, rigForWall, type AudienceZone, type SharedRig, type WallRig } from '@/lib/rig';
 import { sharedTrusses } from '@/lib/sharedTruss';
+import { propModel } from '@/lib/propModels';
+import { propLabel, standingHeight } from '@/lib/stageProps';
 import { prefersReducedMotion } from '@/lib/motion';
 import { CHROME } from '@/lib/chrome';
 import type { Layer } from '@/lib/types';
@@ -31,6 +34,7 @@ import NumberInput from './NumberInput';
 import ScreenSizeFields from './ScreenSizeFields';
 import ShapeSection from './ShapeSection';
 import StagePlacementFields from './StagePlacementFields';
+import StagePropsSection from './StagePropsSection';
 import SupportFields from './SupportFields';
 
 type View = 'front' | 'back' | 'top' | 'side' | 'angle' | 'front-row' | 'back-row';
@@ -305,6 +309,10 @@ function disposeGroup(group: THREE.Object3D) {
   });
 }
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+/** As far from the middle as a drag can put something, so a flat view cannot fling it away. */
+const FURTHEST_DRAG = 200;
+
 interface Rig {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
@@ -376,6 +384,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   const setAudience = useEditor((s) => s.setAudience);
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
+  const stageProps = useEditor((s) => s.stageProps);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
 
@@ -389,6 +398,8 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   const [placingId, setPlacingId] = useState<string | null>(
     () => selectedIds.find((id) => allLayers.some((l) => l.id === id && l.visible)) ?? null
   );
+  const [propId, setPropId] = useState<string | null>(null);
+  const [handles, setHandles] = useState<'translate' | 'rotate'>('translate');
   const [error, setError] = useState<string | null>(() => (hasWebGl() ? null : NO_WEBGL));
 
   /*
@@ -437,6 +448,10 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     extras: THREE.Group;
     /** The outline round the screen being placed. */
     picked: THREE.Group;
+    props: THREE.Group;
+    /** The arrows or ring on whatever is picked, and the point they hold it by. */
+    gizmo: TransformControls;
+    pivot: THREE.Object3D;
     faces: Array<{ layer: Layer; canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; scale: number }>;
     maxTexture: number;
     flight: { from: THREE.Vector3; to: THREE.Vector3; target: THREE.Vector3; fromTarget: THREE.Vector3; start: number } | null;
@@ -482,12 +497,20 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const furniture = new THREE.Group();
     const extras = new THREE.Group();
     const picked = new THREE.Group();
-    scene.add(walls, furniture, extras, picked);
+    const props = new THREE.Group();
+    const pivot = new THREE.Object3D();
+    scene.add(walls, furniture, extras, picked, props, pivot);
+
+    // After the orbit controls, so it can switch them off for the length of a drag.
+    const gizmo = new TransformControls(camera, canvas);
+    gizmo.setSize(0.8);
+    gizmo.setRotationSnap((5 * Math.PI) / 180);
+    scene.add(gizmo.getHelper());
 
     const gl = renderer.getContext();
     const maxTexture = Math.min(MAX_TEXTURE, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
 
-    three.current = { renderer, scene, camera, controls, walls, furniture, extras, picked, faces: [], maxTexture, flight: null, framed: false };
+    three.current = { renderer, scene, camera, controls, walls, furniture, extras, picked, props, gizmo, pivot, faces: [], maxTexture, flight: null, framed: false };
 
     const resize = () => {
       const w = box.clientWidth;
@@ -505,44 +528,212 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
      * A click on a wall picks it. The same button turns the view, so a click
      * only counts when the pointer came up where it went down: a drag that
      * happens to end over a wall is someone looking round, not choosing.
+     *
+     * Dragging moves only what is already picked: a prop by its body or its
+     * handles, a screen by its handles. So a big riser underfoot does not
+     * stop anyone turning the view.
      */
     const ray = new THREE.Raycaster();
-    const wallAt = (e: PointerEvent) => {
+    const aim = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
-      if (!r.width || !r.height) return null;
+      if (!r.width || !r.height) return false;
       ray.setFromCamera(
         new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1),
         camera
       );
-      const id = ray.intersectObjects(walls.children, false)[0]?.object.userData.layerId;
-      return typeof id === 'string' ? id : null;
+      return true;
     };
+    const thingAt = (e: PointerEvent) => {
+      if (!aim(e)) return null;
+      const hit = ray.intersectObjects([...walls.children, ...props.children], true).find((h) => (h.object as THREE.Mesh).isMesh);
+      if (!hit) return null;
+      if (typeof hit.object.userData.layerId === 'string') {
+        return { kind: 'screen' as const, id: hit.object.userData.layerId as string, point: hit.point };
+      }
+      let o: THREE.Object3D | null = hit.object;
+      while (o && o.parent !== props) o = o.parent;
+      return o ? { kind: 'prop' as const, id: o.userData.propId as string, point: hit.point } : null;
+    };
+
+    // What the pivot holds, and where it was when the drag began.
+    const held = () => pivot.userData.holds as { kind: 'screen' | 'prop'; id: string } | undefined;
+    const start = new THREE.Matrix4();
+    const propState = (id: string) => {
+      const all = useEditor.getState().stageProps;
+      const prop = all.find((p) => p.id === id);
+      return prop ? { all, prop } : null;
+    };
+
+    /** Carry the drawn thing along with the pivot. The map itself is only written on release. */
+    const follow = () => {
+      const what = held();
+      if (!what) return;
+      pivot.position.y = Math.max(0, pivot.position.y);
+      pivot.position.x = THREE.MathUtils.clamp(pivot.position.x, -FURTHEST_DRAG, FURTHEST_DRAG);
+      pivot.position.z = THREE.MathUtils.clamp(pivot.position.z, -FURTHEST_DRAG, FURTHEST_DRAG);
+      pivot.updateMatrix();
+      if (what.kind === 'prop') {
+        const group = props.children.find((g) => g.userData.propId === what.id);
+        group?.position.copy(pivot.position);
+        group?.quaternion.copy(pivot.quaternion);
+        return;
+      }
+      // A wall is built where it stands, so it takes the change rather than the place.
+      const change = pivot.matrix.clone().multiply(start.clone().invert());
+      for (const o of [walls.children.find((w) => w.userData.layerId === what.id), picked]) {
+        if (!o) continue;
+        o.matrixAutoUpdate = false;
+        o.matrix.copy(change);
+        o.matrixWorldNeedsUpdate = true;
+      }
+    };
+
+    const begin = () => {
+      pivot.updateMatrix();
+      start.copy(pivot.matrix);
+      if (three.current) three.current.flight = null;
+      controls.enabled = false;
+    };
+
+    const release = () => {
+      controls.enabled = true;
+      pivot.updateMatrix();
+      const what = held();
+      if (!what || pivot.matrix.equals(start)) return;
+      const heading = new THREE.Euler().setFromQuaternion(pivot.quaternion, 'YXZ').y;
+      const place = {
+        x: round2(pivot.position.x),
+        z: round2(pivot.position.z),
+        rotation: round2(THREE.MathUtils.radToDeg(heading)),
+      };
+      if (what.kind === 'screen') {
+        useEditor.getState().placeFreely(what.id, { ...place, elevation: round2(pivot.position.y) });
+        return;
+      }
+      const now = propState(what.id);
+      if (!now) return;
+      const under = standingHeight(now.all, now.prop, place.x, place.z);
+      useEditor.getState().updateProp(what.id, { ...place, elevation: Math.max(0, round2(pivot.position.y - under)) });
+    };
+
+    let lastUnder = 0;
+    const underPivot = () => {
+      const what = held();
+      const now = what?.kind === 'prop' ? propState(what.id) : null;
+      return now ? standingHeight(now.all, now.prop, pivot.position.x, pivot.position.z) : 0;
+    };
+    /** Step up onto a riser, or down off one, as a prop is moved over its edge. */
+    const step = () => {
+      const under = underPivot();
+      pivot.position.y += under - lastUnder;
+      lastUnder = under;
+    };
+    gizmo.addEventListener('dragging-changed', (e) => {
+      if (e.value) {
+        lastUnder = underPivot();
+        begin();
+      } else release();
+    });
+    gizmo.addEventListener('objectChange', () => {
+      // The arrows set the height from where the drag began, so the step is added afresh each time.
+      if (gizmo.mode === 'translate' && held()?.kind === 'prop') pivot.position.y += underPivot() - lastUnder;
+      follow();
+    });
+
     let down: { x: number; y: number } | null = null;
+    /** A prop being slid across the floor by its body. */
+    let slide: { plane: THREE.Plane; from: THREE.Vector3; at: THREE.Vector3; moving: boolean } | null = null;
+    /*
+     * On something as small as a person the arrows cover the body, and seen
+     * from above the one in the way is "up", which goes nowhere. So a prop's
+     * own body beats its arrows; the turning ring still beats the body.
+     */
+    const bodyFirst = (e: PointerEvent) => {
+      if (gizmo.dragging || slide) return;
+      const hit = gizmo.mode === 'translate' && held()?.kind === 'prop' ? thingAt(e) : null;
+      gizmo.enabled = !(hit?.kind === 'prop' && hit.id === held()?.id);
+      if (!gizmo.enabled) gizmo.axis = null;
+    };
     const onDown = (e: PointerEvent) => {
-      down = e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+      down = null;
+      if (e.button !== 0 || !e.isPrimary || gizmo.dragging) return;
+      down = { x: e.clientX, y: e.clientY };
+      const hit = thingAt(e);
+      const what = held();
+      if (hit?.kind === 'prop' && what?.kind === 'prop' && what.id === hit.id) {
+        slide = {
+          plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y),
+          from: hit.point.clone(),
+          at: pivot.position.clone(),
+          moving: false,
+        };
+        lastUnder = underPivot();
+        begin();
+      }
+    };
+    const onSlide = (e: PointerEvent) => {
+      if (!slide || !down) return;
+      if (!slide.moving && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= CLICK_SLOP) return;
+      slide.moving = true;
+      const to = new THREE.Vector3();
+      // Seen edge on, the floor has no depth to drag across.
+      if (!aim(e) || Math.abs(ray.ray.direction.y) < 0.02 || !ray.ray.intersectPlane(slide.plane, to)) return;
+      pivot.position.x = slide.at.x + to.x - slide.from.x;
+      pivot.position.z = slide.at.z + to.z - slide.from.z;
+      step();
+      follow();
+    };
+    const onCancel = () => {
+      if (slide) release();
+      slide = null;
+      down = null;
     };
     const onUp = (e: PointerEvent) => {
       const from = down;
       down = null;
+      if (slide) {
+        release();
+        slide = null;
+      }
       if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > CLICK_SLOP) return;
-      const id = wallAt(e);
-      if (!id) return;
+      const hit = thingAt(e);
+      if (!hit) return;
+      if (hit.kind === 'prop') {
+        setPropId(hit.id);
+        setPlacingId(null);
+        return;
+      }
+      const { id } = hit;
+      setPropId(null);
       setPlacingId(id);
       // The canvas follows, so the screen is still the one in hand on the way out.
       useEditor.getState().setSelection([id]);
     };
     const onHover = (e: PointerEvent) => {
+      if (slide) onSlide(e);
       if (e.buttons) return;
-      canvas.style.cursor = wallAt(e) ? 'pointer' : '';
+      const hit = gizmo.axis ? null : thingAt(e);
+      const mine = hit?.kind === 'prop' && held()?.id === hit.id;
+      canvas.style.cursor = gizmo.axis || mine ? 'move' : hit ? 'pointer' : '';
     };
+    // Ahead of the handles' own listeners, so they are already off when they look.
+    canvas.addEventListener('pointerdown', bodyFirst, { capture: true });
+    canvas.addEventListener('pointermove', bodyFirst, { capture: true });
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onCancel);
     canvas.addEventListener('pointermove', onHover);
 
     return () => {
+      canvas.removeEventListener('pointerdown', bodyFirst, { capture: true });
+      canvas.removeEventListener('pointermove', bodyFirst, { capture: true });
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointerup', onUp);
+      canvas.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('pointermove', onHover);
+      gizmo.detach();
+      gizmo.dispose();
+      disposeGroup(props);
       disposeGroup(picked);
       observer.disconnect();
       controls.dispose();
@@ -666,6 +857,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     if (!t) return;
     disposeGroup(t.picked);
     t.picked.clear();
+    t.picked.matrixAutoUpdate = true;
     const i = layers.findIndex((l) => l.id === placingId);
     if (i < 0 || !solids[i]) return;
     const outline = new THREE.LineSegments(
@@ -676,6 +868,58 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     outline.renderOrder = 10;
     t.picked.add(outline);
   }, [layers, solids, placingId]);
+
+  // People, decks and staging.
+  useEffect(() => {
+    const t = three.current;
+    if (!t) return;
+    disposeGroup(t.props);
+    t.props.clear();
+    for (const prop of stageProps) {
+      const group = propModel(prop);
+      // The drum kit is scaled as a whole, and the outline must not be scaled with it.
+      const holder = new THREE.Group();
+      holder.add(group);
+      if (prop.id === propId) {
+        const outline = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(prop.width, prop.height, prop.depth).translate(0, prop.height / 2, 0)),
+          new THREE.LineBasicMaterial({ color: CHROME.accent, depthTest: false })
+        );
+        outline.renderOrder = 10;
+        outline.name = 'outline';
+        holder.add(outline);
+      }
+      holder.position.set(prop.x, standingHeight(stageProps, prop) + prop.elevation, prop.z);
+      holder.rotation.y = THREE.MathUtils.degToRad(prop.rotation);
+      holder.userData.propId = prop.id;
+      t.props.add(holder);
+    }
+    // A stage dressed before there is a screen still needs somewhere to look from.
+    if (!t.framed && !solids.length && stageProps.length) aimCamera(t, solids, 'angle', true);
+  }, [stageProps, propId, solids]);
+
+  // The handles, on whichever screen or prop is picked.
+  useEffect(() => {
+    const t = three.current;
+    if (!t) return;
+    const prop = stageProps.find((p) => p.id === propId);
+    const layer = prop ? undefined : layers.find((l) => l.id === placingId);
+    if (!prop && !layer) {
+      t.pivot.userData.holds = undefined;
+      t.gizmo.detach();
+      return;
+    }
+    const at = prop
+      ? { ...prop, elevation: standingHeight(stageProps, prop) + prop.elevation }
+      : placementFor(layer!, fromCanvas);
+    t.pivot.position.set(at.x, at.elevation, at.z);
+    t.pivot.rotation.set(0, THREE.MathUtils.degToRad(at.rotation), 0);
+    t.pivot.userData.holds = prop ? { kind: 'prop', id: prop.id } : { kind: 'screen', id: layer!.id };
+    t.gizmo.setMode(handles);
+    // Everything here stands upright, so the only turn is in plan.
+    t.gizmo.showX = t.gizmo.showZ = handles === 'translate';
+    t.gizmo.attach(t.pivot);
+  }, [stageProps, propId, layers, placingId, fromCanvas, handles]);
 
   // Supports and audience, on their own so switching either off is instant.
   useEffect(() => {
@@ -775,6 +1019,12 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const offset = t.camera.position.clone().sub(t.controls.target);
     const spherical = new THREE.Spherical().setFromVector3(offset);
     const step = (15 * Math.PI) / 180;
+    if (propId && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault();
+      useEditor.getState().removeProp(propId);
+      setPropId(null);
+      return;
+    }
     if (e.key === 'ArrowLeft') spherical.theta -= step;
     else if (e.key === 'ArrowRight') spherical.theta += step;
     else if (e.key === 'ArrowUp') spherical.phi = Math.max(0.05, spherical.phi - step);
@@ -791,7 +1041,12 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const t = three.current;
     if (!t) return;
     // Drawn and read in the same task, so the buffer has not been cleared yet.
+    // The outline and handles are for editing, not for the picture.
+    const marks = [t.picked, t.gizmo.getHelper(), ...t.props.children.flatMap((g) => g.children.filter((c) => c.name === 'outline'))];
+    const shown = marks.map((m) => m.visible);
+    marks.forEach((m) => { m.visible = false; });
     t.renderer.render(t.scene, t.camera);
+    marks.forEach((m, i) => { m.visible = shown[i]; });
     t.renderer.domElement.toBlob((blob) => {
       if (!blob) {
         setError('The snapshot could not be encoded as a PNG. Try a smaller window.');
@@ -809,6 +1064,12 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
   };
 
   const placing = layers.find((l) => l.id === placingId) ?? null;
+  const pickedProp = stageProps.find((p) => p.id === propId) ?? null;
+  const stageBounds = sceneBounds(solids);
+  const pickProp = (id: string | null) => {
+    setPropId(id);
+    if (id) setPlacingId(null);
+  };
 
   const assumedDepth = layers.filter((_, i) => solids[i]?.depthAssumed);
 
@@ -834,7 +1095,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
             className="viewer3d__canvas"
             tabIndex={0}
             role="img"
-            aria-label={`The screens in 3D, seen from ${VIEW_WORDS[view]}. Drag or use the arrow keys to turn round them, plus or minus to zoom, and click a screen to select it.`}
+            aria-label={`The screens in 3D, seen from ${VIEW_WORDS[view]}. Drag or use the arrow keys to turn round them, plus or minus to zoom, and click a screen or a prop to select it.`}
             onKeyDown={onKeyDown}
           />
           {error && (
@@ -878,6 +1139,30 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
           </p>
 
           <section>
+            <h4 className="viewer3d__heading">Handles</h4>
+            <div className="seg" role="radiogroup" aria-label="What the handles do">
+              {([['translate', 'Move'], ['rotate', 'Turn']] as const).map(([mode, label]) => (
+                <button key={mode} type="button" role="radio" aria-checked={handles === mode} onClick={() => setHandles(mode)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="note">
+              {pickedProp
+                ? `${propLabel(stageProps, pickedProp)} is picked. Drag it across the floor, or use its handles.`
+                : placing
+                  ? `${placing.name} is picked. Its handles move it in the room only: the pixel map and its exports stay as they are.`
+                  : 'Click a screen or anything on the stage to pick it, then drag its handles.'}
+            </p>
+          </section>
+
+          <StagePropsSection
+            pickedId={propId}
+            onPick={pickProp}
+            spot={{ x: (stageBounds.min[0] + stageBounds.max[0]) / 2, z: stageBounds.max[2] + 1.5 }}
+          />
+
+          <section>
             <h4 className="viewer3d__heading">On the back</h4>
             <label className="checkbox">
               <input type="checkbox" checked={showData} onChange={(e) => setShowData(e.target.checked)} />
@@ -903,6 +1188,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
                 value={placing?.id ?? ''}
                 onChange={(e) => {
                   setPlacingId(e.target.value || null);
+                  setPropId(null);
                   if (e.target.value) useEditor.getState().setSelection([e.target.value]);
                 }}
               >

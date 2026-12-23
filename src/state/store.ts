@@ -12,6 +12,7 @@ import { FLAT_SHAPE, normaliseShape } from '@/lib/curve';
 import { DEFAULT_PICKLIST_OPTIONS, type PickListOptions } from '@/lib/picklist';
 import { DEFAULT_SUPPORT, type SupportSettings } from '@/lib/support';
 import { moveOnStage } from '@/lib/stage';
+import { normaliseProps, tidyProp, type StageProp } from '@/lib/stageProps';
 import { DEFAULT_POWER, type PowerSettings } from '@/lib/power';
 import { DEFAULT_EFFECT, type EffectSettings } from '@/lib/effects';
 import { DEFAULT_AUDIENCE, type AudienceSettings } from '@/lib/viewing';
@@ -79,6 +80,7 @@ interface Snapshot {
   layers: Layer[];
   /** Raising a screen in 3D changes the canvas and this together, so they undo together. */
   support: SupportSettings;
+  stageProps: StageProp[];
 }
 
 interface EditorState extends Project {
@@ -97,6 +99,8 @@ interface EditorState extends Project {
   cabling: CablingSettings;
   pickList: PickListOptions;
   support: SupportSettings;
+  /** People, decks and staging in the 3D view. Scenery: nothing else reads it. */
+  stageProps: StageProp[];
   power: PowerSettings;
   effect: EffectSettings;
   audience: AudienceSettings;
@@ -141,6 +145,11 @@ interface EditorState extends Project {
   setSupport: (patch: Partial<SupportSettings>) => void;
   /** Move a screen in metres; one that follows the canvas moves there too. */
   placeOnStage: (id: string, patch: Partial<Pick<StagePlacement, 'x' | 'z' | 'elevation' | 'rotation'>>) => void;
+  /** Stand a screen somewhere in the room without moving it on the canvas. */
+  placeFreely: (id: string, stage: StagePlacement) => void;
+  addProps: (props: StageProp[]) => void;
+  updateProp: (id: string, patch: Partial<Omit<StageProp, 'id' | 'kind'>>) => void;
+  removeProp: (id: string) => void;
   setPower: (patch: Partial<PowerSettings>) => void;
   setEffect: (patch: Partial<EffectSettings>) => void;
   setAudience: (patch: Partial<AudienceSettings>) => void;
@@ -166,6 +175,7 @@ const snapshot = (s: EditorState): Snapshot => ({
   canvas: { ...s.canvas },
   layers: s.layers.map((l) => ({ ...l })),
   support: s.support,
+  stageProps: s.stageProps,
 });
 
 const initialCanvas: Project['canvas'] = {
@@ -191,6 +201,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   cabling: DEFAULT_CABLING,
   pickList: DEFAULT_PICKLIST_OPTIONS,
   support: DEFAULT_SUPPORT,
+  stageProps: [],
   power: DEFAULT_POWER,
   effect: DEFAULT_EFFECT,
   audience: DEFAULT_AUDIENCE,
@@ -217,6 +228,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         canvas: previous.canvas,
         layers: previous.layers,
         support: previous.support,
+        stageProps: previous.stageProps,
         selectedIds: s.selectedIds.filter((id) => previous.layers.some((l) => l.id === id)),
       };
     }),
@@ -231,6 +243,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         canvas: next.canvas,
         layers: next.layers,
         support: next.support,
+        stageProps: next.stageProps,
         selectedIds: s.selectedIds.filter((id) => next.layers.some((l) => l.id === id)),
       };
     }),
@@ -437,6 +450,22 @@ export const useEditor = create<EditorState>((set, get) => ({
       return { layers: moved.layers, support: { ...s.support, wallBottom: moved.baseElevation } };
     });
   },
+  placeFreely: (id, stage) => {
+    get().commit();
+    get().updateLayer(id, { stage: { ...stage, linked: false } });
+  },
+  addProps: (props) => {
+    get().commit();
+    set((s) => ({ stageProps: [...s.stageProps, ...props.map(tidyProp)] }));
+  },
+  updateProp: (id, patch) => {
+    get().commit();
+    set((s) => ({ stageProps: s.stageProps.map((p) => (p.id === id ? tidyProp({ ...p, ...patch }) : p)) }));
+  },
+  removeProp: (id) => {
+    get().commit();
+    set((s) => ({ stageProps: s.stageProps.filter((p) => p.id !== id) }));
+  },
   setPower: (patch) => set((s) => ({ power: { ...s.power, ...patch } })),
   setEffect: (patch) => set((s) => ({ effect: { ...s.effect, ...patch } })),
   setAudience: (patch) => set((s) => ({ audience: { ...s.audience, ...patch } })),
@@ -512,6 +541,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       cabling: { ...s.cabling, ...(project as { cabling?: Partial<CablingSettings> }).cabling },
       pickList: { ...s.pickList, ...(project as { pickList?: Partial<PickListOptions> }).pickList },
       support: { ...s.support, ...(project as { support?: Partial<SupportSettings> }).support },
+      // A map without any has an empty stage, not the last map's.
+      stageProps: normaliseProps((project as { stageProps?: unknown }).stageProps),
       power: { ...s.power, ...(project as { power?: Partial<PowerSettings> }).power },
       effect: { ...s.effect, ...(project as { effect?: Partial<EffectSettings> }).effect },
       audience: { ...s.audience, ...(project as { audience?: Partial<AudienceSettings> }).audience },
@@ -530,11 +561,11 @@ export const useEditor = create<EditorState>((set, get) => ({
      * new map wants a clean canvas and the empty state's guidance — not an
      * arbitrary cabinet they did not choose.
      */
-    set({ name: 'Untitled map', canvas: initialCanvas, layers: [], selectedIds: [] });
+    set({ name: 'Untitled map', canvas: initialCanvas, layers: [], selectedIds: [], stageProps: [] });
   },
 
   serialise: () => {
-    const { name, canvas, layers, processorId, cabling, pickList, support, power, effect, audience, ambient, st2110, customProcessors } =
+    const { name, canvas, layers, processorId, cabling, pickList, support, stageProps, power, effect, audience, ambient, st2110, customProcessors } =
       get();
     return JSON.stringify(
       {
@@ -547,6 +578,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         cabling,
         pickList,
         support,
+        stageProps,
         power,
         effect,
         audience,
@@ -638,6 +670,7 @@ export async function restoreProject() {
     }
     useEditor.setState({
       name: typeof parsed?.name === 'string' ? parsed.name : 'Untitled map',
+      stageProps: normaliseProps(parsed?.stageProps),
       canvas: { ...initialCanvas, ...(parsed?.canvas as object) },
       // A project saved before shapes existed has no shape on its layers, and
       // a hand-edited one may have a half-written shape. Both come back flat.

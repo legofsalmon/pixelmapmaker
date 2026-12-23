@@ -6,7 +6,22 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+### Added
+
+- **Dress the stage in the 3D view.** Add performers, a guitarist, a DJ, decks,
+  a drum kit, a keyboard, mic stands, wedges, speaker stacks, risers, truss
+  towers and plain boxes, each at a real size you can change. "DJ set-up" adds
+  the riser, decks and DJ in one go. Anything put over a riser stands on it.
+  They are saved with the map, and never appear on the pixel map or in the
+  weights.
+- **Drag things in the 3D view.** Click a screen or a prop to pick it, then
+  move or turn it with its handles; a prop can also be dragged across the
+  floor. Dragging a screen moves it in the room only, so gaps between screens
+  stay off the pixel map.
+
+### Changed
+
+- The 3D view's PNG leaves out the selection outline and handles.
 
 ## 0.11.0
 

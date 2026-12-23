@@ -46,6 +46,10 @@ for the full feature review those two drove.
   with its breaker, from the same plan as the pick list, auto or drawn
 - Screens stand where the canvas puts them, or set each one's place on
   stage by hand: across, forward, off the floor and turned
+- Drag screens and props with handles; a dragged screen moves in the room and
+  the pixel map stays as it is
+- People, decks, drums, speakers, risers and truss at real sizes, to judge a
+  wall against what stands in front of it
 - The support from the support report: truss uprights, baseplates and
   ballast, or a flying beam and hang points
 - The audience from the Viewing section on the floor, and views from a

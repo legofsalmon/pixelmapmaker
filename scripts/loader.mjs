@@ -36,3 +36,11 @@ export async function resolve(specifier, context, next) {
 
   return next(specifier, context);
 }
+
+/** The app imports its cabinet data as plain JSON; Node wants that spelled out, so hand it over as a module. */
+export async function load(url, context, next) {
+  if (url.startsWith('file:') && url.endsWith('.json')) {
+    return { format: 'module', source: `export default ${fs.readFileSync(fileURLToPath(url), 'utf8')}`, shortCircuit: true };
+  }
+  return next(url, context);
+}
