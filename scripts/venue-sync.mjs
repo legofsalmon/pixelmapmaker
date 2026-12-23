@@ -1,4 +1,7 @@
-/** Copy the venue module into another app: npm run venue:sync -- <its venue folder> */
+/**
+ * Copy the venue module into another app: npm run venue:sync -- <its venue folder>
+ * Add --checked-here for an app with stricter TypeScript settings than this one.
+ */
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +11,9 @@ import { fileURLToPath } from 'node:url';
 export const SHARED = ['draw.ts', 'dxf.ts', 'file.ts', 'importVenue.ts', 'mvr.ts', 'plan.ts', 'types.ts', 'zip.ts'];
 const from = fileURLToPath(new URL('../src/lib/venue/', import.meta.url));
 
-const to = process.argv[2];
+const args = process.argv.slice(2);
+const checkedHere = args.includes('--checked-here');
+const to = args.find((a) => !a.startsWith('--'));
 if (!to) {
   console.error('Say where to: npm run venue:sync -- ../throwcalc/src/venue');
   process.exit(1);
@@ -16,7 +21,7 @@ if (!to) {
 mkdirSync(to, { recursive: true });
 const hash = createHash('sha256');
 for (const name of SHARED) {
-  const text = readFileSync(join(from, name), 'utf8');
+  const text = (checkedHere ? '// @ts-nocheck: its types are checked in pixelmapmaker, where it is changed.\n' : '') + readFileSync(join(from, name), 'utf8');
   hash.update(name).update(text);
   writeFileSync(join(to, name), text);
 }
