@@ -7,7 +7,8 @@ This is the copy to change. Other apps carry a copy made by:
 
     npm run venue:sync -- ../throwcalc/src/venue
 
-(with `--checked-here` when that app's TypeScript is stricter than ours), which also writes `SOURCE.json`, a hash of the files. Each app tests its copy
+(with `--checked-here` when that app's TypeScript is stricter than ours, and
+`--no-drawing` for an app without three.js), which also writes `SOURCE.json`, a hash of the files. Each app tests its copy
 against that hash, so a change made in the wrong place fails there.
 
 - `types.ts`: what a venue is.

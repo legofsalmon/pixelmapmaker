@@ -61,7 +61,7 @@ await throws('copes with an answer that is not the library', () => listFeed(LINK
 answers(200, '<html>');
 await throws('refuses a page that is not a list', () => listFeed(LINK), /did not answer with a list/);
 answers(200, list([], { version: 2 }));
-await throws('says when it is newer', () => listFeed(LINK), /newer than this page/);
+await throws('says when it is newer', () => listFeed(LINK), /newer than this app/);
 globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
 await throws('says when there is no internet', () => listFeed(LINK), /could not be reached/);
 

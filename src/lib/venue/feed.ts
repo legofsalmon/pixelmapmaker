@@ -85,7 +85,7 @@ export async function listFeed(link: string): Promise<VenueFeed> {
     // Said below.
   }
   if (raw?.format !== 'letissier/venue-feed' || !Array.isArray(raw.venues)) throw new Error('That link did not answer with a list of venues.');
-  if (raw.version !== 1) throw new Error('That venue library is newer than this page. Reload to get the latest version.');
+  if (raw.version !== 1) throw new Error('That venue library is newer than this app. Reload or update it, then try again.');
   const venues = (raw.venues as Array<Record<string, unknown> | null>)
     .map((v) => ({ id: words(v?.id), venue: words(v?.venue), title: words(v?.title) }))
     .filter((v) => v.id && v.venue);
