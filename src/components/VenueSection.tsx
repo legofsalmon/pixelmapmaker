@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '@/state/store';
+import { canSaveToFeed, saveToFeed } from '@/lib/venue/feed';
 import { packVenue } from '@/lib/venue/file';
-
 import { VENUE_ACCEPT, importVenue, type ImportedVenue } from '@/lib/venue/importVenue';
 import { findVenue, forgetVenue, keepVenue, listVenues, rememberSettings } from '@/lib/venue/library';
 import { middleOf, planExtent, shownIn } from '@/lib/venue/plan';
@@ -60,6 +60,12 @@ export default function VenueSection({
   const [deleting, setDeleting] = useState(false);
   const [kept, setKept] = useState<Array<{ id: string; name: string }>>([]);
 
+  const [sending, setSending] = useState(false);
+  /** The settings last saved to the library, so it can say so until something changes. */
+  const [sent, setSent] = useState<VenueDef | null>(null);
+  const [, feedRead] = useState(0);
+  const onFeedRead = useCallback(() => feedRead((n) => n + 1), []);
+
   const id = venue?.def.id;
   useEffect(() => {
     let live = true;
@@ -115,6 +121,19 @@ export default function VenueSection({
   const across = (extent ? extent.maxX - extent.minX : ready?.size?.[0] ?? 0) * m;
   const deep = (extent ? extent.maxY - extent.minY : ready?.size?.[def?.zUp ? 1 : 2] ?? 0) * m;
   const tall = (ready?.size?.[def?.zUp ? 2 : 1] ?? 0) * m;
+
+  const saveBack = async (d: VenueDef) => {
+    setSending(true);
+    setError(null);
+    try {
+      await saveToFeed(d);
+      setSent(d);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The corrections could not be saved.');
+    } finally {
+      setSending(false);
+    }
+  };
 
   const saveFile = async () => {
     const found = def && (await findVenue(def.id));
@@ -195,7 +214,7 @@ export default function VenueSection({
           </select>
         </label>
       )}
-      <VenueFeed busy={busy} onPick={bringIn} />
+      <VenueFeed busy={busy} onPick={bringIn} onRead={onFeedRead} />
       {error && <p className="note note--warn" role="alert">{error}</p>}
       {notes.map((n) => <p key={n} className="note note--warn">{n}</p>)}
 
@@ -297,6 +316,21 @@ export default function VenueSection({
                 </div>
               ))}
             </Section>
+          )}
+
+          {canSaveToFeed(def.id) && (
+            <>
+              <div className="btn-row">
+                <button className="btn btn--secondary" type="button" disabled={sending || sent === def} onClick={() => void saveBack(def)}>
+                  {sending ? 'Saving…' : sent === def ? 'Saved to the library' : 'Save corrections to the library'}
+                </button>
+              </div>
+              <p className="note" role="status">
+                {sent === def
+                  ? 'Everyone who opens this venue from now on gets it like this.'
+                  : 'Its size, layers and middle go to the venue library for everyone. Its name here and where it stands in this map do not.'}
+              </p>
+            </>
           )}
 
           <div className="btn-row">

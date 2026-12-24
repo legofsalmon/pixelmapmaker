@@ -17,6 +17,7 @@ against that hash, so a change made in the wrong place fails there.
 - `file.ts`: the venue file, `letissier/venue` version 1.
 - `feed.ts`: a company's own library of venues, read by a private link. Session
   Hire is the one that has it; the shape is `letissier/venue-feed` version 1.
+  A link that allows it also takes corrections to a venue's settings back.
 - `draw.ts`: draws it with three.js.
 - `mvr.ts`, `zip.ts`: a drawn venue as an MVR scene, for lighting software.
 - `library.ts`: the browser's own store of venues. Not copied, since each app

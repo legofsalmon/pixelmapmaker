@@ -7,7 +7,12 @@ import type { ImportedVenue } from '@/lib/venue/importVenue';
 const said = (err: unknown) => (err instanceof Error ? err.message : 'The venue library could not be read.');
 
 /** Venues from a company's own library, by a private link pasted in once. */
-export default function VenueFeed({ busy, onPick }: { busy: boolean; onPick: (get: () => Promise<ImportedVenue>) => Promise<void> }) {
+export default function VenueFeed({ busy, onPick, onRead }: {
+  busy: boolean;
+  onPick: (get: () => Promise<ImportedVenue>) => Promise<void>;
+  /** The list was read or let go, which is when it is known whether this link can save. */
+  onRead: () => void;
+}) {
   const [link, setLink] = useState(savedFeed);
   const [feed, setFeed] = useState<Feed | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,9 +38,9 @@ export default function VenueFeed({ busy, onPick }: { busy: boolean; onPick: (ge
     const kept = savedFeed();
     if (!kept) return;
     let live = true;
-    listFeed(kept).then((f) => live && setFeed(f), (err) => live && setError(said(err)));
+    listFeed(kept).then((f) => { if (live) { setFeed(f); onRead(); } }, (err) => live && setError(said(err)));
     return () => { live = false; };
-  }, []);
+  }, [onRead]);
 
   const connect = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,7 +54,9 @@ export default function VenueFeed({ busy, onPick }: { busy: boolean; onPick: (ge
     setLink(next);
     setText('');
     setAsking(false);
-    if (!saveFeed(next)) setError('This browser would not remember the link, so it will need pasting again next time.');
+    const kept = saveFeed(next);
+    onRead();
+    if (!kept) setError('This browser would not remember the link, so it will need pasting again next time.');
   };
 
   const disconnect = () => {
@@ -57,6 +64,7 @@ export default function VenueFeed({ busy, onPick }: { busy: boolean; onPick: (ge
     setLink(null);
     setFeed(null);
     setError(null);
+    onRead();
   };
 
   if (!link) {
@@ -96,8 +104,8 @@ export default function VenueFeed({ busy, onPick }: { busy: boolean; onPick: (ge
             value=""
             disabled={busy}
             onChange={(e) => {
-              const id = e.target.value;
-              if (id) void onPick(() => fetchFeedVenue(link, id));
+              const v = feed.venues.find((o) => o.id === e.target.value);
+              if (v) void onPick(() => fetchFeedVenue(link, v.id, v.updated));
             }}
           >
             <option value="">{busy ? 'Fetching it…' : 'Choose a venue…'}</option>
@@ -110,7 +118,7 @@ export default function VenueFeed({ busy, onPick }: { busy: boolean; onPick: (ge
       {!feed && !error && <p className="note">Reading the venue library…</p>}
       {error && <p className="note note--warn" role="alert">{error}</p>}
       <div className="btn-row">
-        <button className="btn btn--quiet" type="button" disabled={checking} onClick={() => void load(link)}>{checking ? 'Checking…' : 'Check for new venues'}</button>
+        <button className="btn btn--quiet" type="button" disabled={checking} onClick={() => void load(link).then(onRead)}>{checking ? 'Checking…' : 'Check for new venues'}</button>
         <button className="btn btn--quiet" type="button" onClick={disconnect}>Disconnect</button>
       </div>
     </>

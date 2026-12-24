@@ -6,7 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+- **Save venue corrections to Session Hire.** Put a venue's size or layers right
+  here, then save that to the venue library so the next person gets it that way.
+  It needs a link a director has allowed to save corrections. If someone else
+  has changed the venue since you opened it, theirs is kept and you are told.
 
 ## 0.15.0
 

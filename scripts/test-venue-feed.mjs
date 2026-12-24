@@ -2,7 +2,7 @@
 import { register } from 'node:module';
 register('./loader.mjs', import.meta.url);
 
-const { readFeedLink, listFeed, fetchFeedVenue, feedLabel, saveFeed, savedFeed } = await import('../src/lib/venue/feed.ts');
+const { readFeedLink, listFeed, fetchFeedVenue, feedLabel, saveFeed, savedFeed, canSaveToFeed, saveToFeed } = await import('../src/lib/venue/feed.ts');
 const { packVenue } = await import('../src/lib/venue/file.ts');
 
 let passed = 0;
@@ -64,6 +64,40 @@ answers(200, list([], { version: 2 }));
 await throws('says when it is newer', () => listFeed(LINK), /newer than this app/);
 globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
 await throws('says when there is no internet', () => listFeed(LINK), /could not be reached/);
+
+console.log('\nSaving corrections back');
+const store = new Map();
+globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, String(v)), removeItem: (k) => void store.delete(k) };
+const plan = packVenue(def, { kind: 'plan', layers: [{ name: 'WALLS', lines: [[0, 0, 1000, 0]] }] });
+const open = async (canSave) => {
+  answers(200, list([{ id: 'p1', venue: 'Pier', title: '3D plan', updated: 'T1' }], { canSave }));
+  const { venues } = await listFeed(LINK);
+  answers(200, plan);
+  await fetchFeedVenue(LINK, venues[0].id, venues[0].updated);
+};
+saveFeed(LINK);
+await open(undefined);
+check('is not offered on a link that only reads', !canSaveToFeed('x'));
+await open(true);
+check('is offered for a venue opened from it, and no other', canSaveToFeed('x') && !canSaveToFeed('y') && !canSaveToFeed('constructor'));
+answers(200, { updated: 'T2' });
+await saveToFeed({ ...def, metresPerUnit: 0.01 });
+const sentBody = JSON.parse(asked.init.body);
+check('sends the settings to that plan, with when it was opened', asked.url === `${LINK}/p1` && asked.init.method === 'POST' && sentBody.updated === 'T1' && sentBody.venue.metresPerUnit === 0.01);
+check('never sends its name, file or drawing', Object.keys(sentBody.venue).sort().join() === 'id,layers,metresPerUnit,origin,zUp' && Object.keys(sentBody).length === 2, asked.init.body);
+check('sends no cookies then either', asked.init.credentials === 'omit');
+await saveToFeed(def);
+check('a second save goes on from the first', JSON.parse(asked.init.body).updated === 'T2');
+answers(409, { error: 'Someone has changed this plan since.' });
+await throws('passes on that someone else changed it', () => saveToFeed(def), /Someone has changed/);
+answers(200, '<html>');
+await throws('does not claim a save it was not told of', () => saveToFeed(def), /did not say/);
+await throws('needs the venue to have come from there', () => saveToFeed({ ...def, id: 'y' }), /from the library first/);
+await open(undefined);
+check('stops when the link may no longer save', !canSaveToFeed('x'));
+await open(true);
+saveFeed(null);
+check('stops when it is disconnected', !canSaveToFeed('x'));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
