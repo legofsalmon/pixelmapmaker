@@ -271,7 +271,7 @@ console.log('\nA phone scan');
   const small = await importVenue('Hall.glb', scan, MOST);
   const { glb } = small.geometry;
   check(`a large one is made to fit (${Math.round(scan.byteLength / 1024)} KB to ${Math.round(glb.byteLength / 1024)} KB)`, glb.byteLength <= MOST && glb.byteLength > MOST / 3);
-  check('and keeps its real size, square', near(await sizes(small), [20, 5, 12], 0.15), (await sizes(small)).join());
+  check('and keeps its real size, square', near(await sizes(small), await sizes(whole), 0.002), (await sizes(small)).join());
   check('and says so', small.notes.length === 1 && /details smaller than about \d+ cm/.test(small.notes[0]), small.notes.join());
   check('the same scan is the same venue at either size', small.def.id === whole.def.id);
 

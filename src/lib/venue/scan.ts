@@ -305,6 +305,38 @@ function join(parts: Part[], pieces: Uint32Array[], cell: number): Slim[] {
   });
 }
 
+const cornersOf = (parts: Array<{ positions: Float32Array; indices: Uint32Array }>) => {
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  for (const { positions: p, indices } of parts) {
+    for (const i of indices) {
+      for (let k = 0; k < 3; k++) {
+        const v = p[i * 3 + k];
+        if (v < low[k]) low[k] = v;
+        if (v > high[k]) high[k] = v;
+      }
+    }
+  }
+  return { low, high };
+};
+
+/**
+ * Joined corners sit in the middle of those they were, which draws every
+ * outside wall in by up to half a cube. This puts them back where they stood,
+ * so the building measures what it did. More than two cubes out is a speck
+ * that went with the joining, and is let go.
+ */
+function backToSize(parts: Part[], slimmed: Slim[], cell: number) {
+  const [was, now] = [cornersOf(parts), cornersOf(slimmed)];
+  for (let k = 0; k < 3; k++) {
+    const span = now.high[k] - now.low[k];
+    if (!(span > 0)) continue;
+    const low = Math.abs(was.low[k] - now.low[k]) > cell * 2 ? now.low[k] : was.low[k];
+    const high = Math.abs(was.high[k] - now.high[k]) > cell * 2 ? now.high[k] : was.high[k];
+    for (const { positions } of slimmed) for (let i = k; i < positions.length; i += 3) positions[i] = low + ((positions[i] - now.low[k]) / span) * (high - low);
+  }
+}
+
 /** Joined only as far as it takes to fit in `most` bytes. */
 async function slim(parts: Part[], most: number): Promise<{ parts: Slim[]; cell: number }> {
   const pieces: Uint32Array[] = [];
@@ -515,5 +547,6 @@ export async function fitModel(glb: ArrayBuffer, most: number, square: boolean):
   let left = most - 4096 - JSON.stringify(json.materials ?? []).length - parts.length * 900;
   for (const { bytes } of kept.values()) left -= bytes.length + 128;
   const { parts: slimmed, cell } = await slim(parts, Math.max(left, most * 0.2));
+  backToSize(parts, slimmed, cell);
   return { glb: write(json, slimmed.filter((s) => s.indices.length), kept, sourceOf), joinedTo: cell, pictures: smaller };
 }
