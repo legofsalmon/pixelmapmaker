@@ -57,6 +57,8 @@ console.log('\nReading lines');
     close(curve.points[0], 0) && close(curve.points[n - 2], 2) && close(box(curve).maxY, 1), JSON.stringify(box(curve)));
   const old = only([0, 'POLYLINE', 8, 'A', 70, 1, [[0, 0], [4, 0], [4, 3]].map(([x, y]) => [0, 'VERTEX', 8, 'A', 10, x, 20, y]), 0, 'SEQEND']);
   check('an old-style polyline', old.closed && old.points.length === 6);
+  const double = parseDxf(file({ entities: [0, 'MLINE', 8, 'A', 70, 1, 71, 1, 72, 2, 73, 2, [[0, 0], [10, 0]].map(([x, y]) => [11, x, 21, y, 12, 1, 22, 0, 13, 0, 23, 1, 74, 2, 41, 0, 41, 0, 75, 0, 74, 2, 41, -3, 41, 0, 75, 0])] }));
+  check('both sides of a double line', JSON.stringify(double.layers[0].lines.map((l) => l.points)) === '[[0,0,10,0],[0,-3,10,-3]]', JSON.stringify(double));
 }
 
 console.log('\nBlocks');
@@ -85,10 +87,75 @@ console.log('\nWhat is left out is said');
   check('frozen and switched-off layers', d.layers.filter((l) => l.off).map((l) => l.name).join() === 'Dark,Old');
   check('3D solids counted', d.solids === 1);
   check('the printed sheet ignored', d.layers.find((l) => l.name === 'On').lines.length === 1);
-  await throws('a DWG says what to do', () => importVenue('Hall.dwg', new ArrayBuffer(8)), /DXF/);
-  await throws('a DWG named as a DXF too', () => decodeDxf(new TextEncoder().encode('AC1032aaaaaaaa').buffer), /DWG/);
   await throws('only solids', () => importVenue('a.dxf', new TextEncoder().encode(file({ entities: [0, '3DSOLID', 8, 'A'] })).buffer), /GLB/);
   await throws('not a DXF at all', () => importVenue('a.dxf', new TextEncoder().encode('hello').buffer), /DXF/);
+}
+
+console.log('\nReading a DWG');
+{
+  const cad = await import('@node-projects/acad-ts');
+  const { parseDwg } = await import('../src/lib/venue/dwg.ts');
+  const { readFileSync } = await import('node:fs');
+  const at = (x, y) => new cad.XYZ(x, y, 0);
+  const bufferOf = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+  const on = (layer, e, more = {}) => Object.assign(e, { layer }, more);
+
+  const doc = new cad.CadDocument();
+  doc.header.insUnits = cad.UnitsType.Millimeters;
+  const [walls, stage, dark] = ['Walls', 'Stage', 'Dark'].map((name) => new cad.Layer(name));
+  dark.isOn = false;
+  for (const l of [walls, stage, dark]) doc.layers.add(l);
+  const door = new cad.BlockRecord('Door');
+  door.entities.add(new cad.Line(at(1, 0), at(2, 0)));
+  doc.blockRecords.add(door);
+  const outline = new cad.LwPolyline([new cad.XY(0, 0), new cad.XY(20000, 0), new cad.XY(20000, 12000), new cad.XY(0, 12000)]);
+  outline.isClosed = true;
+  const add = (...es) => es.forEach((e) => doc.modelSpace.entities.add(e));
+  add(
+    on(walls, outline),
+    on(walls, new cad.Insert(door), { insertPoint: at(10, 20), xScale: 2, rotation: Math.PI / 2 }),
+    on(stage, new cad.Arc(), { center: at(100, 100), radius: 50, startAngle: 0, endAngle: Math.PI / 2 }),
+    on(stage, new cad.Circle(), { center: at(100, 100), radius: 50 }),
+    on(dark, new cad.Line(at(0, 0), at(5, 5))),
+    on(stage, new cad.MText(), { value: 'Stage' })
+  );
+  const bytes = bufferOf(cad.DwgWriter.writeToBuffer(doc));
+  const d = parseDwg(bytes);
+  const of = (name) => d.layers.find((l) => l.name === name);
+  check('its layers, units and switched-off layer', d.metresPerUnit === 0.001 && of('Dark').off && !of('Walls').off && !d.solids, JSON.stringify(d.layers.map((l) => [l.name, l.off])));
+  check('a closed outline', of('Walls').lines.some((l) => l.closed && JSON.stringify(l.points) === '[0,0,20000,0,20000,12000,0,12000]'));
+  const placed = of('Walls').lines.find((l) => l.points.length === 4)?.points ?? [];
+  check('a block placed, scaled and turned', [10, 22, 10, 24].every((v, i) => close(placed[i], v)), JSON.stringify(placed));
+  const arc = of('Stage').lines.find((l) => !l.closed);
+  check('an arc, its angles in radians', close(box(arc).minX, 100) && close(box(arc).maxX, 150) && close(box(arc).maxY, 150), JSON.stringify(box(arc)));
+  check('writing left out without a warning', of('Stage').lines.length === 2);
+
+  const real = await importVenue('Hall.dwg', bufferOf(readFileSync(new URL('./fixtures/saved-by-autocad.dwg', import.meta.url))));
+  check('one saved by AutoCAD, in inches', real.def.metresPerUnit === 0.0254 && real.geometry.layers[0].lines.length === 21 && !real.notes.length);
+  // The built app takes the library from here (next.config.ts), so an update that moves it has to fail.
+  const joined = await import('../node_modules/@node-projects/acad-ts/dist/index-min.js');
+  check('the copy the built app uses reads it too', [...joined.DwgReader.readFromStream(bytes, () => {}).modelSpace.entities].length === 6);
+  check('a DWG named as a DXF is read as what it is', (await importVenue('Hall.dxf', bytes)).def.layers.length === 3);
+  check('and a DXF named as a DWG', (await importVenue('Hall.dwg', new TextEncoder().encode(file({ entities: [line('A', 0, 0, 1, 1)] })).buffer)).def.layers.length === 1);
+  await throws('one from before 1994 says to save a DXF', () => importVenue('Old.dwg', new TextEncoder().encode('AC1009aaaaaaaa').buffer), /before 1994.*DXF/);
+  await throws('a damaged one does too', () => importVenue('Bad.dwg', bytes.slice(0, 900)), /damaged.*DXF/);
+  await throws('not a drawing at all', () => importVenue('Hall.dwg', new ArrayBuffer(8)), /DWG or DXF/);
+}
+
+console.log('\nA drawing with too much in it');
+{
+  // One layer of a two hundred thousand short lines, and a wall that comes after them.
+  const cross = [];
+  for (let i = 0; i < 700; i++) cross.push(line('0', i, 0, i + 0.5, 0));
+  const tile = [0, 'BLOCK', 8, '0', 2, 'Tile', 10, 0, 20, 0, cross.flat(), 0, 'ENDBLK'];
+  const put = [];
+  for (let i = 0; i < 300; i++) put.push([0, 'INSERT', 8, 'Panels', 2, 'Tile', 10, 0, 20, i].join('\n'));
+  const d = parseDxf(file({ blocks: tile, entities: [put.join('\n').split('\n'), line('Walls', 0, 0, 9000, 0)] }));
+  check('its smallest lines go, and the wall stays', d.layers.some((l) => l.name === 'Walls') && d.thinnedTo > 0 && !d.truncated, JSON.stringify([d.thinnedTo, d.truncated, d.layers.map((l) => [l.name, l.lines.length])]));
+  const same = [];
+  for (let i = 0; i < 300; i++) same.push([0, 'INSERT', 8, 'Panels', 2, 'Tile', 10, 0, 20, 0].join('\n'));
+  const again = parseDxf(file({ blocks: tile, entities: [same.join('\n').split('\n')] }));
+  check('repeats go first, with nothing to warn about', again.layers[0].lines.length === 700 && !again.thinnedTo && !again.truncated, String(again.layers[0]?.lines.length));
 }
 
 console.log('\nStanding it up');
