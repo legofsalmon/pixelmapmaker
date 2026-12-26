@@ -120,6 +120,8 @@ export function drawModel(def: VenueDef, model: THREE.Object3D, opacity: number)
       // Glass in the model stays clearer than its walls.
       const own = (one.userData.venueOpacity ??= one.opacity) as number;
       Object.assign(one, seeThrough(own * opacity), { side: THREE.DoubleSide, needsUpdate: true });
+      // Metal is black with nothing round it to reflect, and a scan that says nothing about it counts as metal.
+      if ('metalness' in one) one.metalness = 0;
     }
   });
   const group = new THREE.Group();

@@ -20,6 +20,10 @@ against that hash, so a change made in the wrong place fails there.
   app is built, out of anything loaded or saved for offline at the start. Try a DWG in the
   built app, not only in tests: the library's files import each other in circles,
   and Turbopack starts them in the wrong order (see our `next.config.ts`).
+- `scan.ts`: a GLB made ready to keep, for scans made with a phone. Its walls are
+  turned square to the stage and, if it is over what the app can keep (the last
+  thing `importVenue` is told), close corners are joined and its photographs made
+  smaller until it fits. No three.js and no WebAssembly. Only fetched for a model.
 - `file.ts`: the venue file, `letissier/venue` version 1.
 - `feed.ts`: a company's own library of venues, read by a private link. Session
   Hire is the one that has it; the shape is `letissier/venue-feed` version 1.
