@@ -199,8 +199,126 @@ console.log('\nA 3D model');
   check('stands on the floor at its size', sizeOf(drawModel(model.def, root, 0.5)).map(Math.round).join() === '2,3,1');
   check('stood up when it was drawn lying down', sizeOf(drawModel({ ...model.def, zUp: true, metresPerUnit: 2 }, root, 0.5)).map(Math.round).join() === '4,2,6');
   const back = unpackVenue(JSON.parse(JSON.stringify(packVenue(model.def, model.geometry))));
-  check('comes back from a venue file byte for byte', Buffer.from(back.geometry.glb).equals(Buffer.from(glb)));
+  check('comes back from a venue file byte for byte', Buffer.from(back.geometry.glb).equals(Buffer.from(model.geometry.glb)));
   await throws('something else named .glb', () => importVenue('x.glb', new ArrayBuffer(40)), /GLB/);
+}
+
+console.log('\nA phone scan');
+{
+  const THREE = await import('three');
+  /** A GLB of triangles, as a scanning app writes one: listed corners, a photograph, and a second node moved and mirrored. */
+  const glbOf = (positions, uv, indices, more = {}) => {
+    const bytes = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+    const parts = [bytes(positions), bytes(uv), bytes(indices)];
+    let at = 0;
+    const views = parts.map((p) => ({ buffer: 0, byteOffset: (at += p.length) - p.length, byteLength: p.length }));
+    const body = new Uint8Array(at);
+    parts.forEach((p, i) => body.set(p, views[i].byteOffset));
+    const json = new TextEncoder().encode(JSON.stringify({
+      asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0, TEXCOORD_0: 1 }, indices: 2, material: 0 }] }],
+      materials: [{ name: 'Photo', doubleSided: true, pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }], textures: [{}],
+      accessors: [{ bufferView: 0, componentType: 5126, count: positions.length / 3, type: 'VEC3', min: [-99, -99, -99], max: [99, 99, 99] }, { bufferView: 1, componentType: 5126, count: uv.length / 2, type: 'VEC2' }, { bufferView: 2, componentType: 5125, count: indices.length, type: 'SCALAR' }],
+      bufferViews: views, buffers: [{ byteLength: at }], ...more,
+    }));
+    const pad = Math.ceil(json.length / 4) * 4;
+    const out = new Uint8Array(28 + pad + at).fill(32);
+    const v = new DataView(out.buffer);
+    [0x46546c67, 2, out.length, pad, 0x4e4f534a].forEach((n, i) => v.setUint32(i * 4, n, true));
+    out.set(json, 20);
+    v.setUint32(20 + pad, at, true);
+    v.setUint32(24 + pad, 0x004e4942, true);
+    out.set(body, 28 + pad);
+    return out.buffer;
+  };
+  /** A room of finely cut, slightly rough faces, turned as a phone would have it. Each face is its own piece of the photograph. */
+  const room = (w, h, d, step, turn) => {
+    const [p, t, ix] = [[], [], []];
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    let seed = 1;
+    const rough = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 0.02;
+    const faces = [[w, d, (u, v) => [u, rough(), v]], [w, h, (u, v) => [u, v, rough()]], [w, h, (u, v) => [u, v, d + rough()]], [d, h, (u, v) => [rough(), v, u]], [d, h, (u, v) => [w + rough(), v, u]]];
+    faces.forEach(([a, b, at], f) => {
+      const [m, n] = [Math.round(a / step), Math.round(b / step)];
+      const first = p.length / 3;
+      for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) {
+        const [x, y, z] = at((i / m) * a, (j / n) * b);
+        p.push(x * c + z * s + 3, y - 1, z * c - x * s + 5);
+        t.push((f + (i / m) * 0.9) / 5, j / n);
+      }
+      for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) {
+        const o = first + i * (n + 1) + j;
+        ix.push(o, o + 1, o + n + 1, o + 1, o + n + 2, o + n + 1);
+      }
+    });
+    return [new Float32Array(p), new Float32Array(t), new Uint32Array(ix)];
+  };
+  const scan = glbOf(...room(20, 5, 12, 0.05, 0.6));
+  const MOST = 1_000_000;
+  /** Without its photograph, which only a browser can open. */
+  const bare = (glb) => {
+    const [out, named] = [Buffer.from(glb.slice(0)), '"baseColorTexture":{"index":0}'];
+    const at = out.indexOf(named);
+    if (at > 0) out.fill(' ', at, at + named.length);
+    return out.buffer;
+  };
+  const sizes = async (v) => sizeOf(drawModel(v.def, await readModel(bare(v.geometry.glb)), 1));
+
+  const whole = await importVenue('Hall.glb', scan);
+  const near = (a, b, e) => a.every((v, i) => Math.abs(v - b[i]) <= e);
+  check('one small enough is only turned square', near(await sizes(whole), [20, 5, 12], 0.05) && !whole.notes.length && Math.abs(whole.geometry.glb.byteLength - scan.byteLength) < 1000, (await sizes(whole)).join());
+
+  const small = await importVenue('Hall.glb', scan, MOST);
+  const { glb } = small.geometry;
+  check(`a large one is made to fit (${Math.round(scan.byteLength / 1024)} KB to ${Math.round(glb.byteLength / 1024)} KB)`, glb.byteLength <= MOST && glb.byteLength > MOST / 3);
+  check('and keeps its real size, square', near(await sizes(small), [20, 5, 12], 0.15), (await sizes(small)).join());
+  check('and says so', small.notes.length === 1 && /details smaller than about \d+ cm/.test(small.notes[0]), small.notes.join());
+  check('the same scan is the same venue at either size', small.def.id === whole.def.id);
+
+  // Every corner still looks at its own part of the photograph: none is averaged across two pieces.
+  const root = await readModel(glb);
+  const mesh = [];
+  root.traverse((o) => o.isMesh && mesh.push(o));
+  const { uv, position } = mesh[0].geometry.attributes;
+  let astray = 0;
+  for (let i = 0; i < uv.count; i++) if ((uv.getX(i) * 5) % 1 > 0.901) astray++;
+  check('no corner is between two pieces of the photograph', mesh.length === 1 && uv.count === position.count && !astray, astray);
+  // The faces look the same way as they did.
+  const facing = (g) => {
+    const n = new THREE.Vector3();
+    const [a, b, c] = [0, 0, 0].map(() => new THREE.Vector3());
+    let up = 0;
+    for (let i = 0; i < g.index.count; i += 3) {
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(g.attributes.position, g.index.getX(i + k)));
+      if (Math.max(a.y, b.y, c.y) < -0.9) up += n.crossVectors(b.clone().sub(a), c.clone().sub(a)).y / 2;
+    }
+    return up;
+  };
+  const before = [];
+  (await readModel(bare(scan))).traverse((o) => o.isMesh && before.push(o));
+  check('the floor is all there, the same way up', Math.abs(facing(mesh[0].geometry) - facing(before[0].geometry)) < 6 && Math.abs(facing(before[0].geometry)) > 200, `${facing(mesh[0].geometry)} ${facing(before[0].geometry)}`);
+
+  const moved = { nodes: [{ children: [1], translation: [100, 0, 0] }, { mesh: 0, scale: [-2, 1, 1] }] };
+  const placed = await importVenue('Hall.glb', glbOf(...room(20, 5, 12, 0.05, 0), moved), MOST);
+  check('its parts are moved, sized and mirrored first', near(await sizes(placed), [40, 5, 12], 0.25), (await sizes(placed)).join());
+  const back = await importVenue('Hall.venue.json', new TextEncoder().encode(JSON.stringify(packVenue({ ...whole.def, name: 'Kept' }, whole.geometry))).buffer, MOST);
+  check('a venue file too large for the app is made to fit too', back.def.name === 'Kept' && back.geometry.glb.byteLength <= MOST && back.notes.length === 1);
+
+  const square = glbOf(...room(4, 3, 4, 0.5, 0));
+  check('one already square comes in byte for byte', Buffer.from((await importVenue('x.glb', square)).geometry.glb).equals(Buffer.from(square)));
+  const round = [[], [], []];
+  for (let i = 0; i < 64; i++) {
+    const at = (k) => [Math.cos(((i + k) / 64) * 2 * Math.PI + 0.3) * 10, Math.sin(((i + k) / 64) * 2 * Math.PI + 0.3) * 10];
+    const [[ax, az], [bx, bz]] = [at(0), at(1)];
+    round[2].push(...[0, 1, 2, 1, 3, 2].map((k) => k + i * 4));
+    round[0].push(ax, 0, az, bx, 0, bz, ax, 5, az, bx, 5, bz);
+    round[1].push(0, 0, 1, 0, 0, 1, 1, 1);
+  }
+  const drum = glbOf(new Float32Array(round[0]), new Float32Array(round[1]), new Uint32Array(round[2]));
+  check('a round hall, with no direction of its own, is not turned', Buffer.from((await importVenue('x.glb', drum)).geometry.glb).equals(Buffer.from(drum)));
+  const packed = glbOf(...room(20, 5, 12, 0.05, 0.6), { extensionsUsed: ['KHR_draco_mesh_compression'], extensionsRequired: ['KHR_draco_mesh_compression'] });
+  check('a compressed one is left for the drawing to say about', (await importVenue('x.glb', packed, MOST)).geometry.glb.byteLength === packed.byteLength);
+  await throws('what other apps save says to ask for a GLB', () => importVenue('Hall.usdz', new ArrayBuffer(8)), /\.usdz.*GLB/);
 }
 
 console.log('\nAs an MVR');

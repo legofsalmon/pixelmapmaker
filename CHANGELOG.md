@@ -14,6 +14,11 @@ body, so this file is the source and the release is the copy.
 - **Very detailed drawings come in whole.** Where a drawing has more lines than
   can be shown, repeats and then the smallest lines are left out, and you are
   told how small. Before, whole layers could go missing.
+- **Phone scans of a venue.** Scan the room with a phone app such as Polycam or
+  Scaniverse, export a GLB and import it here. It is turned square to the stage,
+  whichever way the phone was facing, and one of up to 250 MB is made small enough
+  to use. A model whose walls stood at an angle is turned square too.
+- Models that say nothing about being metal no longer come in nearly black.
 - Double-line walls (multilines) are drawn, from a DWG or a DXF.
 
 ## 0.16.0
