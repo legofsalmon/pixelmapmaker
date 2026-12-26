@@ -52,8 +52,8 @@ for the full feature review those two drove.
   wall against what stands in front of it
 - Live video on the walls, from Resolume through NDI Tools, OBS or a capture
   card, a shared window, or a file, each screen showing its own part of the map
-- The venue round it all, from a DXF plan with its walls and stage stood up, or
-  a GLB model; kept for the next show and carried inside a downloaded map
+- The venue round it all, from a DWG or DXF plan with its walls and stage
+  stood up, or a GLB model; kept for the next show and carried inside a downloaded map
 - The support from the support report: truss uprights, baseplates and
   ballast, or a flying beam and hang points
 - The audience from the Viewing section on the floor, and views from a

@@ -176,7 +176,7 @@ export default function VenueSection({
       <h4 className="viewer3d__heading">The venue</h4>
       {!venue && (
         <p className="note">
-          Bring in the building as a DXF plan or a GLB model, to see the rig standing in it.
+          Bring in the building as a DWG or DXF plan, or a GLB model, to see the rig standing in it.
         </p>
       )}
       <div className="btn-row">
