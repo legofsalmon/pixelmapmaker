@@ -6,7 +6,15 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
-_Nothing yet._
+- **DWG venues open directly.** Import the drawing a venue sends as it is, with
+  no saving it as a DXF first. It is read on your computer and nothing is
+  uploaded. AutoCAD files from 1994 on can be read. 3D solids, and the walls and
+  doors drawn with AutoCAD Architecture, are counted but not drawn: export a GLB
+  for those.
+- **Very detailed drawings come in whole.** Where a drawing has more lines than
+  can be shown, repeats and then the smallest lines are left out, and you are
+  told how small. Before, whole layers could go missing.
+- Double-line walls (multilines) are drawn, from a DWG or a DXF.
 
 ## 0.16.0
 

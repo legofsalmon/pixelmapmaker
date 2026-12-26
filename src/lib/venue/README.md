@@ -1,6 +1,6 @@
 # The venue module
 
-Reads a venue from a DXF plan, a GLB model or a venue file, and draws it with
+Reads a venue from a DWG or DXF plan, a GLB model or a venue file, and draws it with
 three.js. It imports nothing from the app round it, so several apps can use it.
 
 This is the copy to change. Other apps carry a copy made by:
@@ -14,6 +14,12 @@ against that hash, so a change made in the wrong place fails there.
 - `types.ts`: what a venue is.
 - `importVenue.ts`: a file in, a venue out, or an error that says what to do.
 - `dxf.ts`, `plan.ts`: reading a drawing and making sense of its layers.
+- `dwg.ts`: the same for a DWG. It needs `@node-projects/acad-ts` (MIT, about
+  1 MB) in the app's own `package.json`, at the version this one has. It is
+  only fetched when a DWG is chosen, so keep it in a file of its own when the
+  app is built, out of anything loaded or saved for offline at the start. Try a DWG in the
+  built app, not only in tests: the library's files import each other in circles,
+  and Turbopack starts them in the wrong order (see our `next.config.ts`).
 - `file.ts`: the venue file, `letissier/venue` version 1.
 - `feed.ts`: a company's own library of venues, read by a private link. Session
   Hire is the one that has it; the shape is `letissier/venue-feed` version 1.
