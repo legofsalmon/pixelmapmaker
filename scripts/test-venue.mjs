@@ -172,12 +172,46 @@ const { def, geometry, notes } = await importVenue('Main_Hall.dxf', new TextEnco
   const drawn = drawPlan(def, geometry.layers, 0.4);
   const [w, h, d] = sizeOf(drawn);
   check('20 × 12 m with 4 m walls', close(w, 20) && close(h, 4) && close(d, 12), [w, h, d].join());
-  const platform = drawn.children.at(-1);
+  const platform = drawn.children.find((l) => l.userData.venueLayer === 'Stage').children.at(-1);
   platform.geometry.computeBoundingBox();
   const b = platform.geometry.boundingBox;
   check('the stage is upstage, 1.2 m high', close(b.min.z, -6) && close(b.max.z, -2) && close(b.max.y, 1.2) && close(b.min.y, 0), JSON.stringify(b));
   const plain = await importVenue('x.dxf', new TextEncoder().encode(hall.replace('$INSUNITS\n70\n4', '$INSUNITS\n70\n0')).buffer);
   check('with no units it guesses millimetres and says so', plain.def.metresPerUnit === 0.001 && plain.notes.length === 1);
+}
+
+console.log('\nLooking at it');
+{
+  const THREE = await import('three');
+  const { dressVenue, layersIn } = await import('../src/lib/venue/look.ts');
+  const { lengthInWords, pointUnder } = await import('../src/lib/venue/tools.ts');
+  const { objectsIn } = await import('../src/lib/venue/mvr.ts');
+  const drawn = drawPlan(def, geometry.layers, 1);
+  check('each layer can be taken off', layersIn(drawn).map((l) => l.name).join() === 'A-WALL,Stage');
+  const solidBefore = objectsIn(drawn);
+  const wall = drawn.children[0].children.find((o) => o.isMesh);
+  const own = wall.material;
+  const look = dressVenue(drawn);
+  check('dressing it adds nothing to what is read back', objectsIn(drawn).length === solidBefore.length && sizeOf(drawn).join() === '20,4,12');
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1000);
+  camera.position.set(0, 10, 30);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+  look.see(camera, new THREE.Vector3());
+  const at = (x, y, z) => new THREE.Vector3(x, y, z);
+  check('the wall in front is in the way and the one behind is not', !look.shown(at(0, 3, 6)) && look.shown(at(0, 3, -6)));
+  check('its foot stays', look.shown(at(0, 0.1, 6)));
+  look.cut({ from: 'top', at: 2 });
+  check('cut away over 2 m', !look.shown(at(0, 3, -6)) && look.shown(at(0, 1, -6)));
+  look.cut(null);
+  // Press just beside the back left corner of the hall, at the top of its wall.
+  const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) };
+  const q = at(-10, 4, -6).project(camera);
+  const hit = pointUnder({ camera, canvas, solid: () => [drawn], look }, ((q.x + 1) / 2) * 800 + 5, ((1 - q.y) / 2) * 800 + 5);
+  check('a press takes the nearest corner, through the wall in the way', hit && hit.distanceTo(at(-10, 4, -6)) < 1e-3, JSON.stringify(hit));
+  check('a length says how far along and up it goes', lengthInWords(at(0, 0, 0), at(3, 4, 0)) === '5.00 m (3.00 m along, 4.00 m up)' && lengthInWords(at(0, 0, 0), at(3, 0, 4)) === '5.00 m');
+  look.dispose();
+  check('and it comes off again', wall.material === own && !wall.children.length);
 }
 
 console.log('\nA 3D model');
