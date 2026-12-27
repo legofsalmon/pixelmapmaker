@@ -16,6 +16,10 @@ body, so this file is the source and the release is the copy.
   Session Hire opens with its size and name already right.
 - **Measure in the 3D view.** Press Measure, then two points. It takes the
   nearest corner, and says how far along and how far up as well as how long.
+  A press near a corner or an edge takes it, even from beside the building, and
+  with a mouse you see where the end will go before you click. Between two walls
+  the line is held square to them, whichever way the building stands. Drag an
+  end to move it.
 - **Cut through the building.** Take the roof off, or slice it from the front or
   the side, and slide the cut to where you want it.
 - **Walls are solid.** Only a wall between you and what you are looking at thins

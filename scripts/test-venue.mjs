@@ -184,7 +184,8 @@ console.log('\nLooking at it');
 {
   const THREE = await import('three');
   const { dressVenue, layersIn } = await import('../src/lib/venue/look.ts');
-  const { lengthInWords, pointUnder } = await import('../src/lib/venue/tools.ts');
+  const { acrossInWords, lengthInWords } = await import('../src/lib/venue/tools.ts');
+  const { mainWays, snapUnder } = await import('../src/lib/venue/snap.ts');
   const { objectsIn } = await import('../src/lib/venue/mvr.ts');
   const drawn = drawPlan(def, geometry.layers, 1);
   check('each layer can be taken off', layersIn(drawn).map((l) => l.name).join() === 'A-WALL,Stage');
@@ -207,8 +208,39 @@ console.log('\nLooking at it');
   // Press just beside the back left corner of the hall, at the top of its wall.
   const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 800 }) };
   const q = at(-10, 4, -6).project(camera);
-  const hit = pointUnder({ camera, canvas, solid: () => [drawn], look }, ((q.x + 1) / 2) * 800 + 5, ((1 - q.y) / 2) * 800 + 5);
-  check('a press takes the nearest corner, through the wall in the way', hit && hit.distanceTo(at(-10, 4, -6)) < 1e-3, JSON.stringify(hit));
+  const hit = snapUnder({ camera, canvas, solid: () => [drawn], look }, ((q.x + 1) / 2) * 800 + 5, ((1 - q.y) / 2) * 800 + 5);
+  check('a press takes the nearest corner, through the wall in the way', hit?.on === 'corner' && hit.at.distanceTo(at(-10, 4, -6)) < 1e-3, JSON.stringify(hit));
+  // A room as a phone scans it: walls with some thickness, standing at whatever angle the phone began at.
+  const turned = (x, y, z) => at(x, y, z).applyAxisAngle(at(0, 1, 0), 0.4);
+  const room = new THREE.Group();
+  for (const [w, d, x, z] of [[6, 0.1, 0, -2], [0.1, 4, -3, 0], [0.1, 4, 3, 0]]) {
+    const part = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, d).toNonIndexed(), new THREE.MeshBasicMaterial());
+    part.position.set(x, 1.2, z);
+    room.add(part);
+  }
+  room.rotation.y = 0.4;
+  camera.position.copy(turned(0, 5, 9));
+  camera.lookAt(0, 1, 0);
+  camera.updateMatrixWorld(true);
+  const ways = mainWays(room);
+  check('its own directions are found from how its walls run', Math.abs(Math.abs(ways[0].dot(turned(1, 0, 0))) - 1) < 1e-6 || Math.abs(Math.abs(ways[0].dot(turned(0, 0, 1))) - 1) < 1e-6, JSON.stringify(ways));
+  const near = (p, dx, dy, from) => {
+    const s = p.clone().project(camera);
+    return snapUnder({ camera, canvas, solid: () => [room], look: null }, ((s.x + 1) / 2) * 800 + dx, ((1 - s.y) / 2) * 800 + dy, 16, from, ways);
+  };
+  const top = turned(-3.05, 2.4, 2);
+  const outside = near(top, -10, 3);
+  check('a press beside a corner, on nothing, still takes it', outside?.on === 'corner' && outside.at.distanceTo(top) < 1e-3, JSON.stringify(outside));
+  const behind = near(turned(-3.05, 0, -2.05), 0, 0);
+  check('a corner behind a wall is not taken', !behind || behind.on !== 'corner' || behind.at.distanceTo(turned(-3.05, 0, -2.05)) > 0.05, JSON.stringify(behind));
+  const lip = near(turned(1, 2.4, -1.95), 2, 6);
+  check('between corners it takes the edge', lip?.on === 'edge' && Math.abs(lip.at.y - 2.4) < 1e-3, JSON.stringify(lip));
+  const start = turned(-2.95, 0, 0.5);
+  const over = near(turned(2.95, 0, 0.5), 3, 4, start);
+  check('from one wall to the other it is held square to them', over?.on === 'straight' && over.at.distanceTo(turned(2.95, 0, 0.5)) < 0.01, JSON.stringify(over));
+  const up = near(turned(0, 1.4, -1.95), 5, 0, turned(0, 0.3, -1.95));
+  check('and straight up a wall', up?.on === 'straight' && Math.abs(up.at.clone().sub(turned(0, 0, -1.95)).setY(0).length()) < 0.01, JSON.stringify(up));
+  check('a length across says both ways', ['4.00 m by 3.00 m, square to the walls', '3.00 m by 4.00 m, square to the walls'].includes(acrossInWords(turned(0, 0, 0), turned(4, 0, 3), ways)) && acrossInWords(turned(0, 0, 0), turned(4, 0, 0), ways) === '');
   check('a length says how far along and up it goes', lengthInWords(at(0, 0, 0), at(3, 4, 0)) === '5.00 m (3.00 m along, 4.00 m up)' && lengthInWords(at(0, 0, 0), at(3, 0, 4)) === '5.00 m');
   look.dispose();
   check('and it comes off again', wall.material === own && !wall.children.length);
