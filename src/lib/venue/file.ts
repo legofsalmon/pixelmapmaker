@@ -1,4 +1,4 @@
-import type { LayerUse, PlanLayer, ShowVenue, VenueDef, VenueGeometry } from './types';
+import type { LaidOut, LayerUse, PlanLayer, ShowVenue, VenueDef, VenueGeometry, VenueLayout, VenueSign } from './types';
 
 /**
  * The venue file: one venue, geometry and all, that any app can open.
@@ -27,11 +27,49 @@ const text = (v: unknown, fallback: string) => (typeof v === 'string' && v.trim(
 const within = (v: unknown, fallback: number, min: number, max: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
 
+const KINDS: LaidOut['kind'][] = ['screen', 'deck', 'truss', 'speaker', 'projector', 'control', 'seats', 'other'];
+const SIGNS: VenueSign['kind'][] = ['rigging', 'power', 'door', 'route'];
+
+/** A layout made safe to draw, or null when there is nothing in it. */
+export function normaliseLayout(raw: unknown): VenueLayout | null {
+  if (!isObject(raw)) return null;
+  const list = (v: unknown, most: number) => (Array.isArray(v) ? v : []).filter(isObject).slice(0, most);
+  const count = (v: unknown) => (typeof v === 'number' && v >= 1 && v <= 500 ? Math.round(v) : null);
+  const items = list(raw.items, 1000).map((i): LaidOut => ({
+    // A kind made since this was is drawn as the box it is.
+    kind: KINDS.includes(i.kind as LaidOut['kind']) ? (i.kind as LaidOut['kind']) : 'other',
+    name: text(i.name, ''),
+    x: within(i.x, 0, -5000, 5000),
+    z: within(i.z, 0, -5000, 5000),
+    up: within(i.up, 0, -200, 200),
+    turn: within(i.turn, 0, -360, 360),
+    w: within(i.w, 1, 0.01, 300),
+    h: within(i.h, 1, 0.01, 100),
+    d: within(i.d, 1, 0.01, 300),
+    hung: i.hung === true,
+    cols: count(i.cols),
+    rows: count(i.rows),
+  }));
+  const marks = list(raw.marks, 1000)
+    .filter((m) => SIGNS.includes(m.kind as VenueSign['kind']))
+    .map((m): VenueSign => ({
+      kind: m.kind as VenueSign['kind'],
+      name: text(m.name, ''),
+      at: (Array.isArray(m.at) ? m.at : []).filter((p): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)).slice(0, 100),
+      height: typeof m.height === 'number' ? within(m.height, 0, 0, 200) : null,
+      loadKg: typeof m.loadKg === 'number' && m.loadKg > 0 ? m.loadKg : null,
+      supply: typeof m.supply === 'string' ? m.supply.slice(0, 80) : '',
+    }));
+  return items.length || marks.length ? { job: text(raw.job, ''), items, marks } : null;
+}
+
 /** A venue's settings made safe to draw from, or null when there is no saying which venue it is. */
 export function normaliseVenueDef(raw: unknown): VenueDef | null {
   if (!isObject(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   const origin = Array.isArray(raw.origin) ? raw.origin : [];
+  const layout = normaliseLayout(raw.layout);
   return {
+    ...(layout ? { layout } : {}),
     id: raw.id,
     name: text(raw.name, 'Venue'),
     kind: raw.kind === 'model' ? 'model' : 'plan',
@@ -109,8 +147,16 @@ export function closeGlb(json: Json, bin: Uint8Array): ArrayBuffer {
   return out.buffer;
 }
 
+/** The venue itself: what a job has in it is the job's. */
+function bare(def: VenueDef): VenueDef {
+  const venue = { ...def };
+  delete venue.layout;
+  return venue;
+}
+
 /** A model with its venue's settings in it: a venue file that is also a plain GLB. */
-export function packModel(venue: VenueDef, glb: ArrayBuffer): ArrayBuffer {
+export function packModel(def: VenueDef, glb: ArrayBuffer): ArrayBuffer {
+  const venue = bare(def);
   const { json, bin } = openGlb(glb);
   json.asset = { ...json.asset, extras: { ...json.asset?.extras, [VENUE_FORMAT]: { version: VENUE_VERSION, venue } } };
   return closeGlb(json, bin);
@@ -148,7 +194,7 @@ export function packVenue(venue: VenueDef, geometry: VenueGeometry): VenueFile {
   return {
     format: VENUE_FORMAT,
     version: VENUE_VERSION,
-    venue,
+    venue: bare(venue),
     ...(geometry.kind === 'plan' ? { plan: geometry.layers } : { glb: toBase64(geometry.glb) }),
   };
 }

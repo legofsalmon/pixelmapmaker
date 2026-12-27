@@ -422,5 +422,16 @@ console.log('\nCarried with a map');
   await throws('a venue from a newer app is refused', () => unpackVenue({ format: 'letissier/venue', version: 2 }), /newer/);
 }
 
+{
+  const { drawLaidOut } = await import('../src/lib/venue/layout.ts');
+  const { objectsIn } = await import('../src/lib/venue/mvr.ts');
+  const { default: THREE } = await import('three').then((m) => ({ default: m }));
+  const at = { up: 0, turn: 90, hung: false, cols: null, rows: null, h: 0.9 };
+  const seats = objectsIn(drawLaidOut({ ...at, kind: 'seats', name: 'Block A', x: 10, z: 5, w: 5.5, d: 3.6 }));
+  check('a block of seats is one object, with every chair in it', seats.length === 1 && seats[0].name === 'Block A' && seats[0].indices.length % (10 * 4) === 0 && Math.max(...seats[0].indices) === seats[0].positions.length / 3 - 1, `${seats.length}`);
+  const deck = new THREE.Box3().setFromObject(drawLaidOut({ ...at, kind: 'deck', name: 'Stage', x: 2, z: -6, w: 8, d: 4, h: 1 }));
+  check('a thing stands where it was put, turned, and at its real size', [deck.min, deck.max].map((v) => v.toArray().map((n) => Math.round(n * 100) / 100).join()).join(' ') === '0,0,-10 4,1,-2', JSON.stringify(deck));
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

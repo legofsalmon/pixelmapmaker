@@ -65,6 +65,28 @@ await throws('says when it is newer', () => listFeed(LINK), /newer than this app
 globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
 await throws('says when there is no internet', () => listFeed(LINK), /could not be reached/);
 
+console.log('\nWhat is marked and laid out');
+const asks = [];
+const screen = { kind: 'screen', name: 'Main', x: 1, z: -4, up: 1, turn: 0, w: 6, h: 3.5, d: 0.1, hung: true, weightKg: 640, cols: 12, rows: 7, note: '' };
+globalThis.fetch = async (url) => {
+  asks.push(url);
+  const body = url === LINK
+    ? list([{ ...two[0], jobs: [{ id: 'g', name: 'Gala', start: null }, null] }, two[2]])
+    : url.includes('/layout')
+      ? { format: 'letissier/venue-layout', version: 1, job: url.includes('job=g') ? { id: 'g', name: 'Gala' } : null, items: url.includes('job=g') ? [screen, { kind: 'laser', x: 'no' }] : [], marks: [{ kind: 'rigging', name: 'R1', at: [[2, -3]], height: 7, loadKg: null, supply: '' }], moved: false }
+      : packVenue(def, { kind: 'plan', layers: [] });
+  return new Response(JSON.stringify(body));
+};
+const jobs = await listFeed(LINK);
+check('each job laid out is a choice of its own', jobs.venues.map((v) => feedLabel(v, jobs.venues)).join('; ') === 'Northbank; Northbank, laid out for Gala; Pier', jobs.venues.map((v) => feedLabel(v, jobs.venues)).join('; '));
+const gala = (await fetchFeedVenue(LINK, jobs.venues[1].id)).def.layout;
+check('brings the job and the marks with the building', gala.job === 'Gala' && gala.items[0].w === 6 && gala.marks[0].loadKg === null && asks.includes(`${LINK}/a`) && asks.includes(`${LINK}/a/layout?job=g`), JSON.stringify(asks));
+check('a kind it does not know is still drawn', gala.items[1].kind === 'other' && gala.items[1].x === 0);
+check('the building alone still brings its marks', (await fetchFeedVenue(LINK, 'a')).def.layout.items.length === 0);
+asks.length = 0;
+check('a link that only reads plans is asked for nothing else', !(await fetchFeedVenue(LINK, 'c')).def.layout && asks.join() === `${LINK}/c`);
+check('a layout never goes into a venue file', !JSON.stringify(packVenue({ ...def, layout: gala }, { kind: 'plan', layers: [] })).includes('Gala'));
+
 console.log('\nSaving corrections back');
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, String(v)), removeItem: (k) => void store.delete(k) };
