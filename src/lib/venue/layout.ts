@@ -119,6 +119,7 @@ function seats(i: LaidOut): THREE.Object3D[] {
   for (let r = 0; r < back; r++) {
     for (let c = 0; c < across; c++) mesh.setMatrixAt(r * across + c, at.makeTranslation((c + 0.5) * (i.w / across) - i.w / 2, 0, (r + 0.5) * (i.d / back) - i.d / 2));
   }
+  mesh.userData.asOne = true;
   return [mesh];
 }
 
