@@ -323,22 +323,27 @@ export function venueTools(t: ToolsIn): VenueTools {
   const ways = make('div', 'venue-tools-ways');
   ways.setAttribute('role', 'group');
   ways.setAttribute('aria-label', 'Cut it from');
+  // What the three are, said once before them, so each needs only its own word.
+  const waysWord = make('span', 'venue-tools-word', 'Cut from');
+  waysWord.setAttribute('aria-hidden', 'true');
   const slide = make('input');
   slide.type = 'range';
   const slideSays = make('label', 'venue-tools-slide');
   const slideWords = make('span');
   slideSays.append(slideWords, slide);
-  cutBox.append(ways, slideSays);
+  cutBox.append(waysWord, ways, slideSays);
   cutBox.hidden = true;
   let cut: Cut | null = null;
-  const WAYS: Array<[CutFrom, string]> = [['top', 'From the top'], ['front', 'From the front'], ['side', 'From the side']];
+  const WAYS: Array<[CutFrom, string, string]> = [['top', 'From the top', 'Top'], ['front', 'From the front', 'Front'], ['side', 'From the side', 'Side']];
   const axis = { top: 'y', front: 'z', side: 'x' } as const;
   const size = () => {
     const v = t.venue();
     return v ? new THREE.Box3().setFromObject(v) : new THREE.Box3();
   };
-  const wayButtons = WAYS.map(([key, words]) => {
-    const b = make('button', '', words);
+  const wayButtons = WAYS.map(([key, words, short]) => {
+    // Its full name is what is read out and found by.
+    const b = make('button', '', short);
+    b.setAttribute('aria-label', words);
     b.addEventListener('click', () => cutFrom(key));
     ways.append(b);
     return [key, b] as const;
@@ -375,17 +380,31 @@ export function venueTools(t: ToolsIn): VenueTools {
     cut = { ...cut, at: Number(slide.value) };
     showCut();
   });
+  // One tool's panel at a time, so the picture keeps its room. What a tool did stays as its panel is put away for the
+  // other's: its button says so (`data-on`), and brings the panel back.
+  const panels: Array<{ box: HTMLElement; button: HTMLElement; isOn: () => boolean }> = [];
+  const shown = (box: HTMLElement | null) => {
+    for (const p of panels) {
+      p.box.hidden = p.box !== box;
+      p.button.setAttribute('aria-expanded', String(p.box === box));
+      if (p.isOn() && p.box !== box) p.button.dataset.on = '';
+      else delete p.button.dataset.on;
+    }
+    if (box) el.dataset.open = '';
+    else delete el.dataset.open;
+  };
   const closeCut = () => {
     cut = null;
-    cutBox.hidden = true;
-    cutButton.setAttribute('aria-expanded', 'false');
+    if (!cutBox.hidden) shown(null);
+    else delete cutButton.dataset.on;
     showCut();
   };
   cutButton.addEventListener('click', () => {
     if (!cutBox.hidden) return closeCut();
-    cutBox.hidden = false;
-    cutButton.setAttribute('aria-expanded', 'true');
-    cutFrom('top');
+    const had = cut;
+    shown(cutBox);
+    if (had) showCut();
+    else cutFrom('top');
   });
 
   // ---- The layers -----------------------------------------------------------
@@ -397,18 +416,15 @@ export function venueTools(t: ToolsIn): VenueTools {
   const layerButton = make('button', '', 'Layers');
   layerButton.setAttribute('aria-expanded', 'false');
   layerButton.setAttribute('aria-controls', layerBox.id);
-  layerButton.addEventListener('click', () => {
-    layerBox.hidden = !layerBox.hidden;
-    layerButton.setAttribute('aria-expanded', String(!layerBox.hidden));
-  });
+  let layersOff = false;
+  layerButton.addEventListener('click', () => shown(layerBox.hidden ? layerBox : null));
+  panels.push({ box: cutBox, button: cutButton, isOn: () => !!cut }, { box: layerBox, button: layerButton, isOn: () => layersOff });
   const readLayers = () => {
     const venue = t.venue();
     const layers = venue && !t.noLayers?.() ? layersIn(venue) : [];
     layerButton.hidden = !layers.length;
-    if (!layers.length) {
-      layerBox.hidden = true;
-      layerButton.setAttribute('aria-expanded', 'false');
-    }
+    layersOff = layers.some(({ objects }) => !objects.every((o) => o.visible));
+    if (!layers.length && !layerBox.hidden) shown(null);
     layerBox.replaceChildren(
       ...layers.map(({ name, objects }) => {
         const label = make('label');
@@ -417,6 +433,7 @@ export function venueTools(t: ToolsIn): VenueTools {
         tick.checked = objects.every((o) => o.visible);
         tick.addEventListener('change', () => {
           for (const o of objects) o.visible = tick.checked;
+          layersOff = [...layerBox.querySelectorAll('input')].some((i) => !i.checked);
           t.render();
         });
         label.append(tick, make('span', '', name));
