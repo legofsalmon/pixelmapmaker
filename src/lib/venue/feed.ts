@@ -109,7 +109,7 @@ export async function listFeed(link: string): Promise<VenueFeed> {
 
 /** `updated` is the list's, given by an app that can save corrections back. */
 export async function fetchFeedVenue(link: string, id: string, updated?: string): Promise<ImportedVenue> {
-  const got = await importVenue('library.venue.json', await ask(`${link}/${encodeURIComponent(id)}`, 120));
+  const got = await importVenue('library.venue.json', await ask(`${link}/${encodeURIComponent(id)}`, 120, { headers: { accept: 'model/gltf-binary, application/json' } }));
   if (updated) remember(got.def.id, { id, updated });
   return got;
 }
