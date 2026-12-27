@@ -6,6 +6,11 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **Open a venue with a job laid out in it.** Where a Session Hire link reads
+  jobs' layouts, each job laid out in a venue is its own line in the list. It
+  opens with that job's screens, stage, truss, sound, control and seats standing
+  in the building, and the rigging points, power and doors marked on it. Layers
+  turns any of them off. None of it is written into a venue file you save.
 - **Bigger venue models.** A model now comes from Session Hire as the file it is,
   not written out as text, so it is a third smaller to fetch. A GLB saved from
   Session Hire opens with its size and name already right.
