@@ -6,6 +6,9 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **Bigger venue models.** A model now comes from Session Hire as the file it is,
+  not written out as text, so it is a third smaller to fetch. A GLB saved from
+  Session Hire opens with its size and name already right.
 - **Measure in the 3D view.** Press Measure, then two points. It takes the
   nearest corner, and says how far along and how far up as well as how long.
 - **Cut through the building.** Take the roof off, or slice it from the front or

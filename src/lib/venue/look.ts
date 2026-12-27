@@ -169,7 +169,10 @@ export function dressVenue(drawn: THREE.Object3D): VenueLook {
     },
     moved: settle,
     dispose() {
-      for (const g of ghosts) g.removeFromParent();
+      for (const g of ghosts) {
+        g.removeFromParent();
+        (g as Partial<THREE.InstancedMesh>).dispose?.();
+      }
       for (const [o, material] of before) o.material = material;
       for (const m of mine) m.dispose();
     },

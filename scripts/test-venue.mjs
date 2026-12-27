@@ -5,7 +5,7 @@ register('./loader.mjs', import.meta.url);
 const { parseDxf, decodeDxf } = await import('../src/lib/venue/dxf.ts');
 const { importVenue } = await import('../src/lib/venue/importVenue.ts');
 const { closedShapes, planExtent } = await import('../src/lib/venue/plan.ts');
-const { packVenue, unpackVenue, normaliseShowVenue } = await import('../src/lib/venue/file.ts');
+const { packModel, packVenue, readVenue, unpackVenue, normaliseShowVenue } = await import('../src/lib/venue/file.ts');
 const { drawPlan, drawModel, readModel, sizeOf } = await import('../src/lib/venue/draw.ts');
 const { keepVenue } = await import('../src/lib/venue/library.ts');
 const { withVenueInside, takeVenueOut } = await import('../src/lib/venueProject.ts');
@@ -337,6 +337,16 @@ console.log('\nA phone scan');
   check('its parts are moved, sized and mirrored first', near(await sizes(placed), [40, 5, 12], 0.25), (await sizes(placed)).join());
   const back = await importVenue('Hall.venue.json', new TextEncoder().encode(JSON.stringify(packVenue({ ...whole.def, name: 'Kept' }, whole.geometry))).buffer, MOST);
   check('a venue file too large for the app is made to fit too', back.def.name === 'Kept' && back.geometry.glb.byteLength <= MOST && back.notes.length === 1);
+
+  // Kept as the GLB it is, with its settings inside.
+  const file = packModel({ ...whole.def, name: 'Kept', metresPerUnit: 0.5 }, whole.geometry.glb);
+  const read = readVenue(file);
+  check('a model is kept as a GLB with its settings in it', read.def.name === 'Kept' && read.def.id === whole.def.id && read.def.metresPerUnit === 0.5 && file.byteLength < whole.geometry.glb.byteLength + 1000);
+  check('which draws as it did', near(await sizes(read), [10, 2.5, 6], 0.03), (await sizes(read)).join());
+  const again = await importVenue('Another name.glb', file);
+  check('and comes back in as the same venue, by either name', again.def.id === whole.def.id && again.def.name === 'Kept' && (await importVenue('library.venue.json', file)).def.name === 'Kept');
+  check('while a model on its own is only a model', readVenue(scan) === null);
+  await throws('and a newer one says so', async () => readVenue(Buffer.from(Buffer.from(file).toString('latin1').replace('"version":1,"venue"', '"version":9,"venue"'), 'latin1').buffer.slice(0)), /newer version|not a venue/);
 
   const square = glbOf(...room(4, 3, 4, 0.5, 0));
   check('one already square comes in byte for byte', Buffer.from((await importVenue('x.glb', square)).geometry.glb).equals(Buffer.from(square)));
