@@ -6,6 +6,15 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **Measure in the 3D view.** Press Measure, then two points. It takes the
+  nearest corner, and says how far along and how far up as well as how long.
+- **Cut through the building.** Take the roof off, or slice it from the front or
+  the side, and slide the cut to where you want it.
+- **Walls are solid.** Only a wall between you and what you are looking at thins
+  out, so the room reads as a room from any side. The slider that made all of it
+  see-through now says how much shows of a wall in the way.
+- There is daylight, a floor and soft shadows, so what stands on the floor looks
+  like it does.
 - **DWG venues open directly.** Import the drawing a venue sends as it is, with
   no saving it as a DXF first. It is read on your computer and nothing is
   uploaded. AutoCAD files from 1994 on can be read. 3D solids, and the walls and

@@ -27,6 +27,8 @@ import { sharedTrusses } from '@/lib/sharedTruss';
 import { propModel } from '@/lib/propModels';
 import { propLabel, standingHeight } from '@/lib/stageProps';
 import { drawModel, drawPlan, readModel } from '@/lib/venue/draw';
+import { castShadows, daylight, dressVenue, type Daylight, type VenueLook } from '@/lib/venue/look';
+import { venueTools, type VenueTools } from '@/lib/venue/tools';
 import { findVenue } from '@/lib/venue/library';
 import { liveLook, liveMaterial, mapInPicture, mapUvs } from '@/lib/liveVideo';
 import { useLiveVideo } from '@/lib/useLiveVideo';
@@ -91,6 +93,8 @@ const VIEW_WORDS: Record<View, string> = {
 const FOV = 40;
 const SIDES = '#3a3c40';
 const FIGURE = '#7d8087';
+/** The floor the light falls on, a little up from the background. */
+const FLOOR = '#26282c';
 
 /** Largest texture worth asking for: past this the GPU, not the drawing, is the limit. */
 const MAX_TEXTURE = 4096;
@@ -300,6 +304,21 @@ function floorLabel(text: string, width: number) {
   return plane;
 }
 
+/** The building in the scene, looking as it does in every app. Gives back how to take it out again. */
+function dress(t: { venue: THREE.Group; look: VenueLook | null; tools: VenueTools }, drawn: THREE.Object3D, kind: 'plan' | 'model') {
+  t.venue.add(drawn);
+  castShadows(drawn, kind);
+  const look = dressVenue(drawn);
+  t.look = look;
+  t.tools.changed();
+  return () => {
+    if (t.look === look) t.look = null;
+    look.dispose();
+    drawn.removeFromParent();
+    t.tools.changed();
+  };
+}
+
 /** How far a pointer may travel, in CSS pixels, and still be a click rather than a drag. */
 const CLICK_SLOP = 4;
 
@@ -458,6 +477,8 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
 
   const host = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const overRef = useRef<HTMLDivElement>(null);
+  const toolsRef = useRef<HTMLDivElement>(null);
   const three = useRef<{
     renderer: THREE.WebGLRenderer;
     scene: THREE.Scene;
@@ -471,6 +492,10 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     picked: THREE.Group;
     props: THREE.Group;
     venue: THREE.Group;
+    /** How the building looks: thinned where it is in the way, and cut through. */
+    look: VenueLook | null;
+    day: Daylight;
+    tools: VenueTools;
     /** The arrows or ring on whatever is picked, and the point they hold it by. */
     gizmo: TransformControls;
     pivot: THREE.Object3D;
@@ -501,10 +526,12 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(CHROME.canvas);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x303033, 1.6));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-    sun.position.set(-4, 8, 6);
-    scene.add(sun);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Made again a few times a second while things move, not for every frame.
+    renderer.shadowMap.autoUpdate = false;
+    const day = daylight({ floor: FLOOR, shadow: 0.5 });
+    scene.add(day.group);
     const rim = new THREE.DirectionalLight(0xffffff, 0.6);
     rim.position.set(5, 4, -6);
     scene.add(rim);
@@ -533,7 +560,22 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     const gl = renderer.getContext();
     const maxTexture = Math.min(MAX_TEXTURE, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number);
 
-    three.current = { renderer, scene, camera, controls, walls, furniture, extras, picked, props, venue: building, gizmo, pivot, faces: [], maxTexture, flight: null, framed: false };
+    const tools = venueTools({
+      scene,
+      camera: () => camera,
+      canvas,
+      over: overRef.current!,
+      solid: () => [building, walls, props, extras],
+      venue: () => (building.children.length ? building : null),
+      look: () => three.current?.look ?? null,
+      // Drawn every frame as it is.
+      render: () => {},
+      // A plan's layers have settings of their own in the panel.
+      noLayers: () => useEditor.getState().venue?.def.kind === 'plan',
+    });
+    toolsRef.current!.append(tools.el);
+
+    three.current = { renderer, scene, camera, controls, walls, furniture, extras, picked, props, venue: building, look: null, day, tools, gizmo, pivot, faces: [], maxTexture, flight: null, framed: false };
 
     const resize = () => {
       const w = box.clientWidth;
@@ -567,7 +609,8 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       return true;
     };
     const thingAt = (e: PointerEvent) => {
-      if (!aim(e)) return null;
+      // With the tape measure out a press is an end of a length.
+      if (tools.measuring() || !aim(e)) return null;
       const hit = ray.intersectObjects([...walls.children, ...props.children], true).find((h) => (h.object as THREE.Mesh).isMesh);
       if (!hit) return null;
       if (typeof hit.object.userData.layerId === 'string') {
@@ -766,6 +809,9 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('pointermove', onHover);
+      tools.dispose();
+      three.current?.look?.dispose();
+      day.dispose();
       gizmo.detach();
       gizmo.dispose();
       disposeGroup(props);
@@ -988,19 +1034,19 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     if (!t || !venueDef || venueState?.state !== 'ready' || venueState.id !== venueDef.id) return;
     const { geometry } = venueState;
     if (geometry.kind === 'plan') {
-      const drawn = drawPlan(venueDef, geometry.layers, venueOpacity);
-      t.venue.add(drawn);
+      const drawn = drawPlan(venueDef, geometry.layers, 1);
+      const undress = dress(t, drawn, 'plan');
       return () => {
-        drawn.removeFromParent();
+        undress();
         disposeGroup(drawn);
       };
     }
     if (venueModel?.id !== venueDef.id) return;
-    const drawn = drawModel(venueDef, venueModel.root, venueOpacity);
-    t.venue.add(drawn);
     // The model outlives this drawing of it, so it is only taken down, not thrown away.
-    return () => { drawn.removeFromParent(); };
-  }, [venueDef, venueOpacity, venueState, venueModel]);
+    return dress(t, drawModel(venueDef, venueModel.root, 1), 'model');
+  }, [venueDef, venueState, venueModel]);
+
+  useEffect(() => three.current?.look?.faint(venueOpacity), [venueOpacity, venueDef, venueState, venueModel]);
 
   const venuePlacement = venue?.placement;
   useEffect(() => {
@@ -1008,6 +1054,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     if (!t || !venuePlacement) return;
     t.venue.position.set(venuePlacement.x, venuePlacement.elevation, venuePlacement.z);
     t.venue.rotation.set(0, THREE.MathUtils.degToRad(venuePlacement.rotation), 0);
+    t.look?.moved();
   }, [venuePlacement]);
 
   // The handles, on whichever screen or prop is picked.
@@ -1089,10 +1136,30 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
     }
   }, [rigs, sharedRigs, zone, showSupports, showAudience, support, audience]);
 
+  // Daylight and its floor, sized to all there is, and which of it throws a shadow.
+  useEffect(() => {
+    const t = three.current;
+    if (!t) return;
+    const all = new THREE.Box3();
+    for (const part of [t.walls, t.props, t.extras, t.venue]) all.expandByObject(part);
+    t.day.fit(all);
+    for (const part of [t.walls, t.props, t.extras, t.furniture]) {
+      part.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const flat = [mesh.material].flat().every((m) => m.transparent);
+        mesh.castShadow = !flat;
+        mesh.receiveShadow = !flat;
+      });
+    }
+    t.renderer.shadowMap.needsUpdate = true;
+  }, [layers, solids, stageProps, propId, rigs, sharedRigs, showSupports, showAudience, venueDef, venuePlacement, venueState, venueModel, overlays, liveTexture, animated]);
+
   // The render loop. Faces are repainted only when something on them moves.
   useEffect(() => {
     let frame = 0;
     let lastPaint = 0;
+    let lastShadow = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const t = three.current;
@@ -1115,7 +1182,13 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
           face.texture.needsUpdate = true;
         }
       }
+      if (now - lastShadow > 100 && t.gizmo.dragging) {
+        lastShadow = now;
+        t.renderer.shadowMap.needsUpdate = true;
+      }
+      t.look?.see(t.camera, t.controls.target);
       t.renderer.render(t.scene, t.camera);
+      t.tools.place();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
@@ -1224,6 +1297,7 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
             aria-label={`The screens in 3D, seen from ${VIEW_WORDS[view]}. Drag or use the arrow keys to turn round them, plus or minus to zoom, and click a screen or a prop to select it.`}
             onKeyDown={onKeyDown}
           />
+          <div ref={overRef} className="viewer3d__over" aria-hidden="true" />
           {error && (
             <p className="banner banner--danger viewer3d__message" role="alert">{error}</p>
           )}
@@ -1263,6 +1337,8 @@ export default function Viewer3D({ onClose }: { onClose: () => void }) {
           <p className="note">
             Drag to turn round the rig, scroll or pinch to zoom, right-drag or two fingers to slide. The figure is 1.8 m tall.
           </p>
+
+          <div ref={toolsRef} />
 
           <section>
             <h4 className="viewer3d__heading">Handles</h4>

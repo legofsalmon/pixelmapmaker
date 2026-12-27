@@ -1441,6 +1441,44 @@ a svg,
   touch-action: none;
 }
 .viewer3d__canvas:focus-visible { outline: var(--ds-size-focus-ring) solid var(--ds-focus); outline-offset: -3px; }
+/* Lengths laid over the picture. Presses go through it to the canvas. */
+.viewer3d__over { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.venue-length {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: var(--s0) var(--s2);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  color: var(--ink);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.venue-tools { display: flex; flex-direction: column; gap: var(--s2); }
+.venue-tools-bar, .venue-tools-ways { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.venue-tools button {
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .venue-tools button:hover { background: var(--wash); }
+}
+.venue-tools button[aria-pressed='true'],
+.venue-tools button[aria-expanded='true'] {
+  background: var(--accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent-ink);
+}
+.venue-tools-said { margin: 0; color: var(--ink-2); }
+.venue-tools-cut, .venue-tools-slide { display: flex; flex-direction: column; gap: var(--s2); }
+.venue-tools-layers { display: flex; flex-direction: column; gap: var(--s1); }
+.venue-tools-layers label { display: flex; align-items: center; gap: var(--s2); }
+.venue-tools [hidden] { display: none; }
 .viewer3d__message {
   position: absolute;
   left: var(--s4);

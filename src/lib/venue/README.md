@@ -29,6 +29,10 @@ against that hash, so a change made in the wrong place fails there.
   Hire is the one that has it; the shape is `letissier/venue-feed` version 1.
   A link that allows it also takes corrections to a venue's settings back.
 - `draw.ts`: draws it with three.js.
+- `look.ts`: how it looks everywhere: solid walls that thin out only where they
+  are in the way, a cut, its layers, daylight, a floor and soft shadows.
+- `tools.ts`: the tape measure, the cut and the layers, with buttons of their
+  own that need no framework. Each app styles `.venue-tools` and `.venue-length`.
 - `mvr.ts`, `zip.ts`: a drawn venue as an MVR scene, for lighting software.
 - `library.ts`: the browser's own store of venues. Not copied, since each app
   keeps its files its own way.

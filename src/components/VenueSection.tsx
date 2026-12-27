@@ -74,7 +74,7 @@ export default function VenueSection({
   }, [id, busy]);
 
   const adopt = (def: VenueDef) => {
-    setVenue({ def, placement: { x: 0, z: 0, elevation: 0, rotation: 0 }, opacity: 0.4 });
+    setVenue({ def, placement: { x: 0, z: 0, elevation: 0, rotation: 0 }, opacity: 0.15 });
     onMove(false);
     onAdopt();
   };
@@ -285,13 +285,13 @@ export default function VenueSection({
             Move it with the handles
           </label>
           <label className="field">
-            <span>How solid it looks</span>
+            <span>How much shows of a wall in the way</span>
             <input
               className="input"
               type="range"
-              min="0.1"
+              min="0.05"
               max="1"
-              step="0.1"
+              step="0.05"
               value={venue.opacity}
               onChange={(e) => setVenue({ ...venue, opacity: Number(e.target.value) }, false)}
             />
