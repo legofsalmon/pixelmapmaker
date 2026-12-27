@@ -9,12 +9,12 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Sorted, because the hash is taken in this order and each app takes it again.
-export const SHARED = ['draw.ts', 'dwg.ts', 'dxf.ts', 'feed.ts', 'file.ts', 'importVenue.ts', 'layout.ts', 'look.ts', 'mvr.ts', 'plan.ts', 'scan.ts', 'tools.ts', 'types.ts', 'zip.ts'];
+export const SHARED = ['draw.ts', 'dwg.ts', 'dxf.ts', 'feed.ts', 'file.ts', 'importVenue.ts', 'layout.ts', 'look.ts', 'mvr.ts', 'plan.ts', 'scan.ts', 'snap.ts', 'tools.ts', 'types.ts', 'zip.ts'];
 const from = fileURLToPath(new URL('../src/lib/venue/', import.meta.url));
 
 const args = process.argv.slice(2);
 const checkedHere = args.includes('--checked-here');
-const files = args.includes('--no-drawing') ? SHARED.filter((f) => !['draw.ts', 'layout.ts', 'look.ts', 'mvr.ts', 'tools.ts', 'zip.ts'].includes(f)) : SHARED;
+const files = args.includes('--no-drawing') ? SHARED.filter((f) => !['draw.ts', 'layout.ts', 'look.ts', 'mvr.ts', 'snap.ts', 'tools.ts', 'zip.ts'].includes(f)) : SHARED;
 const to = args.find((a) => !a.startsWith('--'));
 if (!to) {
   console.error('Say where to: npm run venue:sync -- ../throwcalc/src/venue');
