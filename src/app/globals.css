@@ -1475,6 +1475,12 @@ a svg,
   color: var(--ds-accent-ink);
 }
 .venue-tools-said { margin: 0; color: var(--ink-2); }
+/* A tool still at work with its panel put away for another's: the cut is on, or a layer is off. */
+.venue-tools button[data-on] { border-color: var(--ds-accent); color: var(--ds-accent-ink); }
+/* What a row of choices is, said once before them. */
+.venue-tools-word { color: var(--ink-2); font-size: 0.85em; font-weight: 600; }
+.venue-tools-ways button { flex: 1 1 0; }
+.venue-tools input[type='range'], .venue-tools input[type='checkbox'] { accent-color: var(--ds-accent); }
 .venue-tools-cut, .venue-tools-slide { display: flex; flex-direction: column; gap: var(--s2); }
 .venue-tools-layers { display: flex; flex-direction: column; gap: var(--s1); }
 .venue-tools-layers label { display: flex; align-items: center; gap: var(--s2); }

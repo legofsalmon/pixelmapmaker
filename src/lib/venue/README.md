@@ -33,6 +33,9 @@ against that hash, so a change made in the wrong place fails there.
   are in the way, a cut, its layers, daylight, a floor and soft shadows.
 - `tools.ts`: the tape measure, the cut and the layers, with buttons of their
   own that need no framework. Each app styles `.venue-tools` and `.venue-length`.
+  One tool's panel shows at a time: a tool still at work with its panel away
+  has `data-on` on its button, and `.venue-tools` has `data-open` while a
+  panel shows.
 - `snap.ts`: where a press lands when measuring: the corner nearest it, else an
   edge, else straight along the building from the last point.
 - `mvr.ts`, `zip.ts`: a drawn venue as an MVR scene, for lighting software.

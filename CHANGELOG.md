@@ -6,6 +6,11 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **One tool's panel at a time in a venue.** Opening Layers puts Cut through's
+  panel away, and the other way round, so the building keeps its room. A cut
+  stays on and hidden layers stay hidden: the tool's button stays marked, and
+  brings its panel back. The cut's three choices are now Top, Front and Side
+  under "Cut from".
 - **Open a venue with a job laid out in it.** Where a Session Hire link reads
   jobs' layouts, each job laid out in a venue is its own line in the list. It
   opens with that job's screens, stage, truss, sound, control and seats standing
