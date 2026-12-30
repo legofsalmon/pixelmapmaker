@@ -107,20 +107,36 @@ function edged(geometry: THREE.BufferGeometry, material: THREE.Material): THREE.
   return [new THREE.Mesh(geometry, material), new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), new THREE.LineBasicMaterial({ color: EDGE, transparent: true, opacity: 0.5 }))];
 }
 
-/** Chairs facing the stage, in rows. */
+/**
+ * Chairs facing the stage, in rows. Where the block rises towards the back, each row is a step higher than the one in
+ * front of it, the back row `rise` over the front one, on the steps that carry them.
+ */
 function seats(i: LaidOut): THREE.Object3D[] {
   const across = Math.max(1, Math.floor(i.w / 0.55));
   const back = Math.max(1, Math.floor(i.d / 0.9));
+  const rise = back > 1 ? (i.rise ?? 0) : 0;
   // So many that each is a speck: a block says as much and draws at once.
-  if (across * back > 4000) return edged(box(i.w, 0.45, i.d, 0, 0.225), solid(SEAT));
+  if (across * back > 4000) {
+    const block = box(i.w, 0.45, i.d, 0, 0.225);
+    if (rise) {
+      // Its top slopes up to the back row.
+      const at = block.getAttribute('position');
+      for (let k = 0; k < at.count; k++) if (at.getY(k) > 0.4) at.setY(k, at.getY(k) + rise * (at.getZ(k) / i.d + 0.5));
+      block.computeVertexNormals();
+    }
+    return edged(block, solid(SEAT));
+  }
+  const up = (r: number) => (rise * r) / Math.max(1, back - 1);
   const chair = joined([box(0.46, 0.05, 0.44, 0, 0.45), box(0.46, 0.42, 0.04, 0, 0.68, 0.2), box(0.4, 0.43, 0.36, 0, 0.215)]);
   const mesh = new THREE.InstancedMesh(chair, solid(SEAT), across * back);
   const at = new THREE.Matrix4();
   for (let r = 0; r < back; r++) {
-    for (let c = 0; c < across; c++) mesh.setMatrixAt(r * across + c, at.makeTranslation((c + 0.5) * (i.w / across) - i.w / 2, 0, (r + 0.5) * (i.d / back) - i.d / 2));
+    for (let c = 0; c < across; c++) mesh.setMatrixAt(r * across + c, at.makeTranslation((c + 0.5) * (i.w / across) - i.w / 2, up(r), (r + 0.5) * (i.d / back) - i.d / 2));
   }
   mesh.userData.asOne = true;
-  return [mesh];
+  if (!rise) return [mesh];
+  const steps = joined(Array.from({ length: back - 1 }, (_, k) => box(i.w, up(k + 1), i.d / back, 0, up(k + 1) / 2, (k + 1.5) * (i.d / back) - i.d / 2)));
+  return [mesh, new THREE.Mesh(steps, solid(DECK))];
 }
 
 /**

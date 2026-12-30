@@ -67,6 +67,7 @@ export function normaliseLayout(raw: unknown): VenueLayout | null {
     cols: count(i.cols),
     rows: count(i.rows),
     ...(i.kind === 'speaker' ? parts(i.parts) : {}),
+    ...(i.kind === 'seats' && typeof i.rise === 'number' && i.rise > 0 ? { rise: within(i.rise, 0, 0, 50) } : {}),
   }));
   const marks = list(raw.marks, 1000)
     .filter((m) => SIGNS.includes(m.kind as VenueSign['kind']))
