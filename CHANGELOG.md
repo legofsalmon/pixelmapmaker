@@ -6,6 +6,10 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **Seats that rise towards the back.** Where a job opened from Session Hire
+  has a block of seats that rises, each row is drawn a step higher than the
+  one in front, on the steps that carry it. A block with too many seats to
+  draw each one slopes instead.
 - **A line array stands as it really hangs.** Where a job opened from Session
   Hire has a speaker that is a line array, it is drawn as its own cabinets,
   each at its angle and cut shorter at the back as a real one is, with its

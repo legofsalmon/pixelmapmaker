@@ -71,6 +71,8 @@ export interface LaidOut {
   rows: number | null;
   /** A speaker that is a line array: each cabinet where it is, drawn in place of a plain stack. `w`, `h` and `d` are then the size of them all. */
   parts?: LaidOutPart[];
+  /** A block of seats that rises towards the back: how much higher its back row is than its front one, in metres. */
+  rise?: number;
 }
 
 /** Something marked on the venue itself. A load limit is only ever what someone there typed. */

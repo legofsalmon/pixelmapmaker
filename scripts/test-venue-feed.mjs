@@ -73,12 +73,13 @@ const hang = {
   kind: 'speaker', name: 'PA left', x: -6, z: -5, up: 5, turn: 0, w: 1.1, h: 0.72, d: 0.57, hung: true, weightKg: 185, cols: null, rows: null, note: '',
   parts: [{ out: 0.285, up: 0.76, tilt: 0, w: 1.1, h: 0.08, d: 0.57, frame: true }, { out: 0.285, up: 0.54, tilt: 0, w: 1.1, h: 0.36, d: 0.57, back: 0.29 }, { out: 0.285, up: 0.18, tilt: 400, w: 'wide', h: 0.36, d: 0.57, back: 2 }],
 };
+const stalls = { kind: 'seats', name: 'Stalls', x: 0, z: 12, up: 0, turn: 0, w: 11, h: 0.9, d: 9, hung: false, weightKg: null, cols: null, rows: null, note: '' };
 globalThis.fetch = async (url) => {
   asks.push(url);
   const body = url === LINK
     ? list([{ ...two[0], jobs: [{ id: 'g', name: 'Gala', start: null }, null] }, two[2]])
     : url.includes('/layout')
-      ? { format: 'letissier/venue-layout', version: 1, job: url.includes('job=g') ? { id: 'g', name: 'Gala' } : null, items: url.includes('job=g') ? [screen, { kind: 'laser', x: 'no' }, hang, { ...screen, parts: hang.parts }, { ...hang, parts: [{ frame: true }, 'nonsense'] }] : [], marks: [{ kind: 'rigging', name: 'R1', at: [[2, -3]], height: 7, loadKg: null, supply: '' }], moved: false }
+      ? { format: 'letissier/venue-layout', version: 1, job: url.includes('job=g') ? { id: 'g', name: 'Gala' } : null, items: url.includes('job=g') ? [screen, { kind: 'laser', x: 'no' }, hang, { ...screen, parts: hang.parts }, { ...hang, parts: [{ frame: true }, 'nonsense'] }, { ...stalls, rise: 2.4 }, { ...stalls, rise: 900 }, { ...stalls, rise: 'steep' }, { ...screen, rise: 2 }] : [], marks: [{ kind: 'rigging', name: 'R1', at: [[2, -3]], height: 7, loadKg: null, supply: '' }], moved: false }
       : packVenue(def, { kind: 'plan', layers: [] });
   return new Response(JSON.stringify(body));
 };
@@ -93,6 +94,7 @@ check(
   JSON.stringify(gala.items[2].parts)
 );
 check('only a speaker has cabinets, and one with none to draw is the plain stack it was', !('parts' in gala.items[3]) && !('parts' in gala.items[4]) && !('parts' in gala.items[0]), JSON.stringify(gala.items.slice(3)));
+check('seats that rise towards the back say by how much, and only seats do', gala.items[5].rise === 2.4 && gala.items[6].rise === 50 && !('rise' in gala.items[7]) && !('rise' in gala.items[8]) && !('rise' in gala.items[0]), JSON.stringify(gala.items.slice(5)));
 check('the building alone still brings its marks', (await fetchFeedVenue(LINK, 'a')).def.layout.items.length === 0);
 asks.length = 0;
 check('a link that only reads plans is asked for nothing else', !(await fetchFeedVenue(LINK, 'c')).def.layout && asks.join() === `${LINK}/c`);

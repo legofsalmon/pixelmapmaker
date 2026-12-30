@@ -557,6 +557,15 @@ console.log('\nCarried with a map');
   const at = { up: 0, turn: 90, hung: false, cols: null, rows: null, h: 0.9 };
   const seats = objectsIn(drawLaidOut({ ...at, kind: 'seats', name: 'Block A', x: 10, z: 5, w: 5.5, d: 3.6 }));
   check('a block of seats is one object, with every chair in it', seats.length === 1 && seats[0].name === 'Block A' && seats[0].indices.length % (10 * 4) === 0 && Math.max(...seats[0].indices) === seats[0].positions.length / 3 - 1, `${seats.length}`);
+  // Rising towards the back: four rows, the back one a metre and a half over the front, on the steps that carry them.
+  const raked = drawLaidOut({ ...at, turn: 0, kind: 'seats', name: 'Block B', x: 0, z: 0, w: 5.5, d: 3.6, rise: 1.5 });
+  const [chairs, steps] = raked.children.filter((o) => o.isMesh);
+  const rowUp = (n) => { const m = new THREE.Matrix4(); chairs.getMatrixAt(n * 10, m); return Math.round(m.elements[13] * 1000) / 1000; };
+  const under = new THREE.Box3().setFromObject(steps);
+  check('seats that rise towards the back step up row by row', [0, 1, 2, 3].map(rowUp).join() === '0,0.5,1,1.5' && Math.abs(under.max.y - 1.5) < 1e-6 && Math.abs(under.min.z + 0.9) < 1e-6 && Math.abs(under.max.z - 1.8) < 1e-6 && Math.abs(under.min.y) < 1e-6, `${[0, 1, 2, 3].map(rowUp)} ${JSON.stringify(under)}`);
+  check('and are still one thing', objectsIn(raked).length === 2 && objectsIn(raked).every((o) => o.name === 'Block B') && objectsIn(drawLaidOut({ ...at, kind: 'seats', name: 'One row', x: 0, z: 0, w: 5.5, d: 1, rise: 2 })).length === 1);
+  const crowd = new THREE.Box3().setFromObject(drawLaidOut({ ...at, turn: 0, kind: 'seats', name: 'Arena', x: 0, z: 0, w: 60, d: 60, rise: 6 }));
+  check('too many to draw each, the block slopes instead', Math.abs(crowd.max.y - 6.45) < 1e-6 && Math.abs(crowd.min.y) < 1e-6 && Math.abs(new THREE.Box3().setFromObject(drawLaidOut({ ...at, turn: 0, kind: 'seats', name: 'Arena', x: 0, z: 0, w: 60, d: 60 })).max.y - 0.45) < 1e-6, JSON.stringify(crowd));
   const deck = new THREE.Box3().setFromObject(drawLaidOut({ ...at, kind: 'deck', name: 'Stage', x: 2, z: -6, w: 8, d: 4, h: 1 }));
   check('a thing stands where it was put, turned, and at its real size', [deck.min, deck.max].map((v) => v.toArray().map((n) => Math.round(n * 100) / 100).join()).join(' ') === '0,0,-10 4,1,-2', JSON.stringify(deck));
 
