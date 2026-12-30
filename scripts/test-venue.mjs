@@ -559,6 +559,23 @@ console.log('\nCarried with a map');
   check('a block of seats is one object, with every chair in it', seats.length === 1 && seats[0].name === 'Block A' && seats[0].indices.length % (10 * 4) === 0 && Math.max(...seats[0].indices) === seats[0].positions.length / 3 - 1, `${seats.length}`);
   const deck = new THREE.Box3().setFromObject(drawLaidOut({ ...at, kind: 'deck', name: 'Stage', x: 2, z: -6, w: 8, d: 4, h: 1 }));
   check('a thing stands where it was put, turned, and at its real size', [deck.min, deck.max].map((v) => v.toArray().map((n) => Math.round(n * 100) / 100).join()).join(' ') === '0,0,-10 4,1,-2', JSON.stringify(deck));
+
+  // A line array: its cabinets where they are, each at its own angle.
+  const box = (o) => { const b = new THREE.Box3().setFromObject(o); return [b.min, b.max].map((v) => v.toArray().map((n) => Math.round(n * 1000) / 1000).join()).join(' '); };
+  const pa = { kind: 'speaker', name: 'PA left', x: 0, z: 0, up: 5, turn: 0, w: 1.1, h: 0.72, d: 0.57, cols: null, rows: null };
+  const two = [{ out: 0.285, up: 0.54, tilt: 0, w: 1.1, h: 0.36, d: 0.57, back: 0.29 }, { out: 0.285, up: 0.18, tilt: 0, w: 1.1, h: 0.36, d: 0.57, back: 0.29 }];
+  const stood = drawLaidOut({ ...pa, hung: false, parts: two });
+  check('an array stood on the ground is its cabinets and nothing over them', objectsIn(stood).length === 1 && box(stood) === '-0.55,5,-0.285 0.55,5.72,0.285', box(stood));
+  const flown = drawLaidOut({ ...pa, hung: true, parts: [{ out: 0.285, up: 0.76, tilt: 0, w: 1.1, h: 0.08, d: 0.57, frame: true }, ...two] });
+  const [cabinets, steel] = flown.children.filter((o) => o.isMesh);
+  check('hung, its frame and a motor are over it, and it is still one thing of two shapes', objectsIn(flown).filter((o) => o.name === 'PA left').length === 2 && box(cabinets) === '-0.55,5,-0.285 0.55,5.72,0.285' && new THREE.Box3().setFromObject(steel).min.y > 5.71 && new THREE.Box3().setFromObject(steel).max.y > 6.5, `${box(cabinets)} / ${box(steel)}`);
+  // Nose down by a right angle, its front is underneath and the rest of it over that.
+  const down = drawLaidOut({ ...pa, up: 0, hung: false, parts: [{ out: 0, up: 0, tilt: 90, w: 1, h: 0.4, d: 0.5 }] });
+  check('a cabinet turns about the middle of its front, nose down', box(down) === '-0.5,0,-0.2 0.5,0.5,0.2', box(down));
+  const wedge = drawLaidOut({ ...pa, up: 0, hung: false, parts: [{ out: 0.25, up: 0.2, tilt: 0, w: 1, h: 0.4, d: 0.5, back: 0.2 }] }).children.find((o) => o.isMesh).geometry.getAttribute('position');
+  const backs = Array.from({ length: wedge.count }, (_, k) => [wedge.getY(k), wedge.getZ(k)]).filter(([, z]) => z < -0.2).map(([y]) => y);
+  check('and is shorter at its back, as one cut to curve is', Math.abs(Math.min(...backs) - 0.1) < 1e-6 && Math.abs(Math.max(...backs) - 0.3) < 1e-6, JSON.stringify([Math.min(...backs), Math.max(...backs)]));
+  check('a speaker with no cabinets said is the plain stack it was', objectsIn(drawLaidOut({ ...pa, hung: false, parts: [] })).length === 1 && box(drawLaidOut({ ...pa, hung: false })) === '-0.55,5.01,-0.285 0.55,5.71,0.285', box(drawLaidOut({ ...pa, hung: false })));
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

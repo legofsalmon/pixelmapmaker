@@ -68,12 +68,17 @@ await throws('says when there is no internet', () => listFeed(LINK), /could not 
 console.log('\nWhat is marked and laid out');
 const asks = [];
 const screen = { kind: 'screen', name: 'Main', x: 1, z: -4, up: 1, turn: 0, w: 6, h: 3.5, d: 0.1, hung: true, weightKg: 640, cols: 12, rows: 7, note: '' };
+// A line array, as a library sends one: its frame, then each cabinet by the middle of its front.
+const hang = {
+  kind: 'speaker', name: 'PA left', x: -6, z: -5, up: 5, turn: 0, w: 1.1, h: 0.72, d: 0.57, hung: true, weightKg: 185, cols: null, rows: null, note: '',
+  parts: [{ out: 0.285, up: 0.76, tilt: 0, w: 1.1, h: 0.08, d: 0.57, frame: true }, { out: 0.285, up: 0.54, tilt: 0, w: 1.1, h: 0.36, d: 0.57, back: 0.29 }, { out: 0.285, up: 0.18, tilt: 400, w: 'wide', h: 0.36, d: 0.57, back: 2 }],
+};
 globalThis.fetch = async (url) => {
   asks.push(url);
   const body = url === LINK
     ? list([{ ...two[0], jobs: [{ id: 'g', name: 'Gala', start: null }, null] }, two[2]])
     : url.includes('/layout')
-      ? { format: 'letissier/venue-layout', version: 1, job: url.includes('job=g') ? { id: 'g', name: 'Gala' } : null, items: url.includes('job=g') ? [screen, { kind: 'laser', x: 'no' }] : [], marks: [{ kind: 'rigging', name: 'R1', at: [[2, -3]], height: 7, loadKg: null, supply: '' }], moved: false }
+      ? { format: 'letissier/venue-layout', version: 1, job: url.includes('job=g') ? { id: 'g', name: 'Gala' } : null, items: url.includes('job=g') ? [screen, { kind: 'laser', x: 'no' }, hang, { ...screen, parts: hang.parts }, { ...hang, parts: [{ frame: true }, 'nonsense'] }] : [], marks: [{ kind: 'rigging', name: 'R1', at: [[2, -3]], height: 7, loadKg: null, supply: '' }], moved: false }
       : packVenue(def, { kind: 'plan', layers: [] });
   return new Response(JSON.stringify(body));
 };
@@ -82,6 +87,12 @@ check('each job laid out is a choice of its own', jobs.venues.map((v) => feedLab
 const gala = (await fetchFeedVenue(LINK, jobs.venues[1].id)).def.layout;
 check('brings the job and the marks with the building', gala.job === 'Gala' && gala.items[0].w === 6 && gala.marks[0].loadKg === null && asks.includes(`${LINK}/a`) && asks.includes(`${LINK}/a/layout?job=g`), JSON.stringify(asks));
 check('a kind it does not know is still drawn', gala.items[1].kind === 'other' && gala.items[1].x === 0);
+check(
+  "a line array brings its cabinets, with anything that can't be drawn mended",
+  gala.items[2].parts.length === 3 && gala.items[2].parts[0].frame === true && gala.items[2].parts[1].back === 0.29 && !('frame' in gala.items[2].parts[1]) && gala.items[2].parts[2].tilt === 90 && gala.items[2].parts[2].w === 1 && !('back' in gala.items[2].parts[2]),
+  JSON.stringify(gala.items[2].parts)
+);
+check('only a speaker has cabinets, and one with none to draw is the plain stack it was', !('parts' in gala.items[3]) && !('parts' in gala.items[4]) && !('parts' in gala.items[0]), JSON.stringify(gala.items.slice(3)));
 check('the building alone still brings its marks', (await fetchFeedVenue(LINK, 'a')).def.layout.items.length === 0);
 asks.length = 0;
 check('a link that only reads plans is asked for nothing else', !(await fetchFeedVenue(LINK, 'c')).def.layout && asks.join() === `${LINK}/c`);

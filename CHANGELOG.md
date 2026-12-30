@@ -6,6 +6,11 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **A line array stands as it really hangs.** Where a job opened from Session
+  Hire has a speaker that is a line array, it is drawn as its own cabinets,
+  each at its angle and cut shorter at the back as a real one is, with its
+  frame and a motor over it when it is hung. A speaker with no boxes said is
+  the plain stack it was.
 - **Rigging points, sockets and doors found on a drawing's layers.** The shared
   venue code can now say which layers of a drawing are named for rigging
   points, power or doors, and where each symbol on them is. Nothing in Pixel

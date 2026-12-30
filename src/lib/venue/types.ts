@@ -35,6 +35,24 @@ export interface VenueDef {
   layout?: VenueLayout;
 }
 
+/**
+ * One cabinet of a line array, by the middle of its front: `out` toward the audience from the middle of the whole
+ * array, and `up` over its lowest point, in metres.
+ */
+export interface LaidOutPart {
+  out: number;
+  up: number;
+  /** Degrees its nose is down; below zero is up. */
+  tilt: number;
+  w: number;
+  h: number;
+  d: number;
+  /** How high its back is, where that is less than its front, as a cabinet cut to curve is. */
+  back?: number;
+  /** The frame the array hangs from, rather than a cabinet. */
+  frame?: boolean;
+}
+
 /** One thing in a job's layout, in metres round the venue's middle: its own middle on the floor, and its bottom edge `up` off it. */
 export interface LaidOut {
   kind: 'screen' | 'deck' | 'truss' | 'speaker' | 'projector' | 'control' | 'seats' | 'other';
@@ -51,6 +69,8 @@ export interface LaidOut {
   /** Panels, for an LED screen. */
   cols: number | null;
   rows: number | null;
+  /** A speaker that is a line array: each cabinet where it is, drawn in place of a plain stack. `w`, `h` and `d` are then the size of them all. */
+  parts?: LaidOutPart[];
 }
 
 /** Something marked on the venue itself. A load limit is only ever what someone there typed. */

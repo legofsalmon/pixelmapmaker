@@ -1,4 +1,4 @@
-import type { LaidOut, LayerUse, PlanLayer, ShowVenue, VenueDef, VenueGeometry, VenueLayout, VenueSign } from './types';
+import type { LaidOut, LaidOutPart, LayerUse, PlanLayer, ShowVenue, VenueDef, VenueGeometry, VenueLayout, VenueSign } from './types';
 
 /**
  * The venue file: one venue, geometry and all, that any app can open.
@@ -35,6 +35,23 @@ export function normaliseLayout(raw: unknown): VenueLayout | null {
   if (!isObject(raw)) return null;
   const list = (v: unknown, most: number) => (Array.isArray(v) ? v : []).filter(isObject).slice(0, most);
   const count = (v: unknown) => (typeof v === 'number' && v >= 1 && v <= 500 ? Math.round(v) : null);
+  // A line array's cabinets. Without any that can be drawn it is the plain stack it would have been.
+  const parts = (v: unknown): { parts?: LaidOutPart[] } => {
+    const all = list(v, 64).map((p): LaidOutPart => {
+      const h = within(p.h, 0.3, 0.01, 5);
+      return {
+        out: within(p.out, 0, -100, 100),
+        up: within(p.up, 0, -100, 100),
+        tilt: within(p.tilt, 0, -90, 90),
+        w: within(p.w, 1, 0.01, 10),
+        h,
+        d: within(p.d, 0.5, 0.01, 10),
+        ...(typeof p.back === 'number' && p.back < h ? { back: within(p.back, h, 0.01, h) } : {}),
+        ...(p.frame === true ? { frame: true } : {}),
+      };
+    });
+    return all.some((p) => !p.frame) ? { parts: all } : {};
+  };
   const items = list(raw.items, 1000).map((i): LaidOut => ({
     // A kind made since this was is drawn as the box it is.
     kind: KINDS.includes(i.kind as LaidOut['kind']) ? (i.kind as LaidOut['kind']) : 'other',
@@ -49,6 +66,7 @@ export function normaliseLayout(raw: unknown): VenueLayout | null {
     hung: i.hung === true,
     cols: count(i.cols),
     rows: count(i.rows),
+    ...(i.kind === 'speaker' ? parts(i.parts) : {}),
   }));
   const marks = list(raw.marks, 1000)
     .filter((m) => SIGNS.includes(m.kind as VenueSign['kind']))
