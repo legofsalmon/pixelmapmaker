@@ -6,6 +6,20 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **An MVR that says what is in it.** A venue saved as an MVR now has a floor,
+  each wall layer under its own name from the drawing, and classes (Walls,
+  Stage, Floor, Screens, Truss and so on) that the program opening it can hide
+  as a set. A job's screens, truss and projectors go in as MVR's own kinds, so a
+  program that sorts a rig by kind can. Where the walls do not close a room, the
+  floor is a rectangle to their outer size and its name says so.
+- **Layer names are read by whole words.** A layer called STAGE LIGHTING or WALL
+  SOCKETS is no longer stood up as a stage or as walls, and TEXTURED WALL PANEL
+  no longer stays flat because of the "text" in it. Venues you already have keep
+  their layer settings.
+- **A warning when a drawing's units cannot be right.** A drawing made in
+  millimetres and saved as inches comes in 25 times too big. When the building
+  comes out under 5 m or over 300 m across, a line now says so and gives the
+  size it would be in the likely units. Nothing is changed for you.
 - **One tool's panel at a time in a venue.** Opening Layers puts Cut through's
   panel away, and the other way round, so the building keeps its room. A cut
   stays on and hidden layers stay hidden: the tool's button stays marked, and

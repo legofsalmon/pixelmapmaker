@@ -3,8 +3,8 @@ import { register } from 'node:module';
 register('./loader.mjs', import.meta.url);
 
 const { parseDxf, decodeDxf } = await import('../src/lib/venue/dxf.ts');
-const { importVenue } = await import('../src/lib/venue/importVenue.ts');
-const { closedShapes, planExtent } = await import('../src/lib/venue/plan.ts');
+const { importVenue, doubtUnits } = await import('../src/lib/venue/importVenue.ts');
+const { closedShapes, planExtent, guessUse, layerSays } = await import('../src/lib/venue/plan.ts');
 const { packModel, packVenue, readVenue, unpackVenue, normaliseShowVenue } = await import('../src/lib/venue/file.ts');
 const { drawPlan, drawModel, readModel, sizeOf } = await import('../src/lib/venue/draw.ts');
 const { keepVenue } = await import('../src/lib/venue/library.ts');
@@ -131,7 +131,8 @@ console.log('\nReading a DWG');
   check('writing left out without a warning', of('Stage').lines.length === 2);
 
   const real = await importVenue('Hall.dwg', bufferOf(readFileSync(new URL('./fixtures/saved-by-autocad.dwg', import.meta.url))));
-  check('one saved by AutoCAD, in inches', real.def.metresPerUnit === 0.0254 && real.geometry.layers[0].lines.length === 21 && !real.notes.length);
+  // A sample drawing, not a building: 109 units across, so the inches it states make it too small to be one.
+  check('one saved by AutoCAD, in inches, and too small in them to be a building', real.def.metresPerUnit === 0.0254 && real.geometry.layers[0].lines.length === 21 && real.notes.length === 1 && /says it is in inches, which makes it 2\.8 m across\. Drawn in feet it would be 33 m\./.test(real.notes[0]), real.notes.join());
   // The built app takes the library from here (next.config.ts), so an update that moves it has to fail.
   const joined = await import('../node_modules/@node-projects/acad-ts/dist/index-min.js');
   check('the copy the built app uses reads it too', [...joined.DwgReader.readFromStream(bytes, () => {}).modelSpace.entities].length === 6);
@@ -178,6 +179,34 @@ const { def, geometry, notes } = await importVenue('Main_Hall.dxf', new TextEnco
   check('the stage is upstage, 1.2 m high', close(b.min.z, -6) && close(b.max.z, -2) && close(b.max.y, 1.2) && close(b.min.y, 0), JSON.stringify(b));
   const plain = await importVenue('x.dxf', new TextEncoder().encode(hall.replace('$INSUNITS\n70\n4', '$INSUNITS\n70\n0')).buffer);
   check('with no units it guesses millimetres and says so', plain.def.metresPerUnit === 0.001 && plain.notes.length === 1);
+}
+
+console.log('\nWhat a layer is called');
+{
+  // Whole words: letters found anywhere made a platform of STAGE LIGHTING and walls of WALLPAPER.
+  const use = (name) => guessUse(name).use;
+  const all = (names, want) => names.filter((n) => use(n) !== want);
+  check('walls by any of their names', !all(['A-WALL', 'Walls', 'TEXTURED WALL PANEL', 'DIMMER ROOM WALLS', 'AUDITORIUM WALLS', 'Wände', 'MAUER', 'Mur', 'A-WALL-PRTN', 'interiorWalls'], 'walls').length, all(['A-WALL', 'Walls', 'TEXTURED WALL PANEL', 'DIMMER ROOM WALLS', 'AUDITORIUM WALLS', 'Wände', 'MAUER', 'Mur', 'A-WALL-PRTN', 'interiorWalls'], 'walls').join());
+  check('a stage by any of its', !all(['Stage', 'STAGE EXTENSION', 'Bühne', 'BUEHNE', 'SCÈNE', 'Risers', 'Podium'], 'platform').length && guessUse('Stage').height === 1.2 && guessUse('A-WALL').height === 4);
+  const flat = ['STAGE LIGHTING', 'LX OVER STAGE', 'stageLighting', 'LXBar Walls', 'WALL LIGHTS', 'WALL SOCKETS', 'BACKSTAGE FURNITURE', 'WALLPAPER', 'STAGE-DIMS', 'NOTE-WALLS', 'A-WALL-PATT', 'A-WALL-DEMO', 'WALL FINISHES', 'STAGE DOOR', 'CEILING OVER STAGE', 'SEATING ON STAGE', 'FIRE CURTAIN', 'RIGGING POINTS', 'A-FLOR', '0', ''];
+  check('what is drawn on the building stays flat, whatever else its name holds', !all(flat, 'lines').length, all(flat, 'lines').join());
+  check('floor, ceiling and seats are known for what they are', ['A-FLOR', 'Floor finishes', 'A-CLNG', 'Roof', 'SEATING', 'Chairs'].map(layerSays).join() === 'floor,flat,ceiling,ceiling,seating,seating' && layerSays('Level 2') === null);
+}
+
+console.log('\nUnits that cannot be right');
+{
+  check('a believable size is believed', doubtUnits(40000, 0.001) === null && doubtUnits(5000, 0.001) === null && doubtUnits(300, 1) === null && doubtUnits(0, 1) === null);
+  check('millimetres saved as inches', doubtUnits(40000, 0.0254) === 'This drawing says it is in inches, which makes it 1,016 m across. Drawn in millimetres it would be 40 m. Check the size below.', doubtUnits(40000, 0.0254));
+  check('metres saved as millimetres', doubtUnits(40, 0.001) === 'This drawing says it is in millimetres, which makes it 4 cm across. Drawn in metres it would be 40 m. Check the size below.', doubtUnits(40, 0.001));
+  check('feet saved as millimetres', /Drawn in feet it would be 40 m\./.test(doubtUnits(131.2, 0.001)), doubtUnits(131.2, 0.001));
+  check('nothing is offered when nothing fits', doubtUnits(5e7, 1) === 'This drawing says it is in metres, which makes it 50,000,000 m across. Check the size below.' && /^This drawing's own units make it 2\.0 m across\. Drawn in/.test(doubtUnits(200, 0.01001)), `${doubtUnits(5e7, 1)} | ${doubtUnits(200, 0.01001)}`);
+  const big = hall.replace('$INSUNITS\n70\n4', '$INSUNITS\n70\n1');
+  const inches = await importVenue('x.dxf', new TextEncoder().encode(big).buffer);
+  check('it says so and changes nothing', big !== hall && inches.def.metresPerUnit === 0.0254 && inches.notes.length === 1 && inches.notes[0].startsWith('This drawing says it is in inches, which makes it 508 m across. Drawn in millimetres it would be 20 m.'), inches.notes.join());
+  // The walls are the building: a border round the sheet does not make it a kilometre wide.
+  const sheet = hall.replace('0\nENDSEC\n0\nEOF', [line('Border', -900000, 0, 900000, 0), '0\nENDSEC\n0\nEOF'].flat().join('\n'));
+  const bordered = await importVenue('x.dxf', new TextEncoder().encode(sheet).buffer);
+  check('measured on the walls, not the sheet round them', sheet !== hall && bordered.def.layers.length === 3 && !bordered.notes.length, JSON.stringify([bordered.def.layers.length, bordered.notes]));
 }
 
 console.log('\nLooking at it');
@@ -408,9 +437,10 @@ console.log('\nAs an MVR');
   const drawn = drawPlan(planDef, layers, 1);
   drawn.position.set(100, -1, 0);
   const objects = objectsIn(drawn);
-  check('each platform is its own object, the walls another, and the lines stay behind', objects.length === 3, objects.length);
+  check('each platform is its own object, the walls another, their floor a fourth, and the lines stay behind', objects.length === 4, objects.length);
+  check('each goes by its layer in the drawing, and says what it is', objects.map((o) => `${o.name}:${o.set}`).join() === 'Floor:Floor,DECK 1:Stage,DECK 2:Stage,WALL:Walls', objects.map((o) => `${o.name}:${o.set}`).join());
   const box = (o) => new THREE.Box3().setFromArray(o.positions);
-  const decks = objects.filter((o) => o.name.startsWith('Platform')).map(box);
+  const decks = objects.filter((o) => o.name.startsWith('DECK')).map(box);
   check('where they stand, not where they were drawn', close(decks[0].min.x, 100) && close(decks[0].max.x, 104) && close(decks[1].min.x, 110) && close(decks[0].min.y, -1) && close(decks[0].max.y, 0.2) && close(decks[0].max.z, 0) && close(decks[0].min.z, -4));
   const facing = (o) => {
     let v = 0;
@@ -418,16 +448,56 @@ console.log('\nAs an MVR');
     for (let i = 0; i < o.indices.length; i += 3) v += at(i).dot(at(i + 1).cross(at(i + 2))) / 6;
     return v;
   };
+  const upward = (o) => {
+    const at = (i) => new THREE.Vector3().fromArray(o.positions, o.indices[i] * 3);
+    let up = 0;
+    for (let i = 0; i < o.indices.length; i += 3) up += at(i + 1).sub(at(i)).cross(at(i + 2).sub(at(i))).y / 2;
+    return up;
+  };
+  const floor = objects[0];
+  check('the floor is the room the walls close, on the ground and facing up', close(box(floor).min.x, 95) && close(box(floor).max.x, 115) && close(box(floor).min.y, -1) && close(box(floor).max.y, -1) && close(box(floor).min.z, -20) && close(upward(floor), 400), JSON.stringify([box(floor), upward(floor)]));
   drawn.scale.x = -1;
-  const mirrored = objectsIn(drawn).filter((o) => o.name.startsWith('Platform'));
-  check('faces point outward, mirrored or not', close(facing(objects.find((o) => o.name === 'Platform 1')), 19.2, 0.01) && close(facing(mirrored[0]), 19.2, 0.01), facing(mirrored[0]));
+  const mirrored = objectsIn(drawn).filter((o) => o.name.startsWith('DECK'));
+  check('faces point outward, mirrored or not', close(facing(objects.find((o) => o.name === 'DECK 1')), 19.2, 0.01) && close(facing(mirrored[0]), 19.2, 0.01) && close(upward(objectsIn(drawn)[0]), 400), facing(mirrored[0]));
   const bytes = mvrOf(planDef.name, planDef.id, objects);
   const text = new TextDecoder().decode(bytes);
   check('names are safe in the scene', text.includes('name="Hall &#38; &#60;Bar&#62;"'));
   const ids = [...text.matchAll(/uuid="([^"]+)"/g)].map((m) => m[1]);
-  check('every object has its own id', new Set(ids).size === 4 && ids.every((i) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/.test(i)));
+  check('every object and class has its own id', new Set(ids).size === 8 && ids.every((i) => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/.test(i)), ids.length);
+  const classId = (name) => new RegExp(`<Class name="${name}" uuid="([^"]+)"/>`).exec(text)?.[1];
+  check('classes come before the layers, one for each kind', text.indexOf('<AUXData>') > 0 && text.indexOf('<AUXData>') < text.indexOf('<Layers>') && [...text.matchAll(/<Class name="([^"]+)"/g)].map((m) => m[1]).join() === 'Floor,Stage,Walls');
+  check('and each object says which is its own', new RegExp(`<SceneObject name="WALL" uuid="[^"]+">\\s*<Matrix>[^<]+</Matrix>\\s*<Classing>${classId('Walls')}</Classing>\\s*<Geometries>`).test(text) && text.split(`<Classing>${classId('Stage')}</Classing>`).length === 3);
   const start = bytes.length - 22;
-  check('the zip counts four files', new DataView(bytes.buffer).getUint16(start + 10, true) === 4);
+  check('the zip counts five files', new DataView(bytes.buffer).getUint16(start + 10, true) === 5);
+
+  // The floor, from the best the drawing has.
+  const use = (name, use, height = 4) => ({ name, use, height });
+  const floorsOf = (settings, lines) => objectsIn(drawPlan({ ...planDef, layers: settings }, lines, 1)).filter((o) => o.set === 'Floor');
+  const loose = (x, y, w, h) => [[x, y, x + w, y], [x + w, y, x + w, y + h], [x, y + h, x, y]].map((points) => ({ closed: false, points }));
+  const open = floorsOf([use('WALL', 'walls')], [{ name: 'WALL', lines: loose(0, 0, 30, 20) }]);
+  check('walls that close no room get a floor to their outer size, named as the guess it is', open.length === 1 && open[0].name === "Floor (to the walls' outer size)" && close(upward(open[0]), 600), open.map((o) => o.name).join());
+  const drawnFloor = floorsOf([use('WALL', 'walls'), use('A-FLOR', 'lines')], [{ name: 'WALL', lines: loose(0, 0, 30, 20) }, { name: 'A-FLOR', lines: [{ closed: true, points: [0, 0, 30, 0, 30, 10, 15, 10, 15, 20, 0, 20] }, square(1, 1)] }]);
+  check('a floor that was drawn is the floor, whatever its shape, and a tile of it is not', drawnFloor.length === 1 && drawnFloor[0].name === 'Floor' && close(upward(drawnFloor[0]), 450), JSON.stringify(drawnFloor.map((o) => [o.name, upward(o)])));
+  const twoFaces = floorsOf([use('WALL', 'walls')], [{ name: 'WALL', lines: [square(0, 20), { closed: true, points: [0.3, 0.3, 19.7, 0.3, 19.7, 19.7, 0.3, 19.7] }, square(30, 10)] }]);
+  check('two rooms are two floors, and a wall drawn as its two faces is one', twoFaces.map((o) => `${o.name}:${Math.round(upward(o))}`).join() === 'Floor 1:400,Floor 2:100', twoFaces.map((o) => `${o.name}:${Math.round(upward(o))}`).join());
+  check('no walls, no floor', !floorsOf([use('DECK', 'platform', 1)], [{ name: 'DECK', lines: [square(0, 4)] }]).length && objectsIn(drawPlan({ ...planDef, layers: [use('DECK', 'platform', 1)] }, [{ name: 'DECK', lines: [square(0, 4)] }], 1))[0].name === 'DECK');
+
+  // A job laid out in it: what MVR has a word for goes in under that word.
+  const { drawLaidOut } = await import('../src/lib/venue/layout.ts');
+  const put = { up: 0, turn: 0, cols: null, rows: null, x: 0, z: 0, w: 2, h: 0.5, d: 0.5 };
+  const rig = new THREE.Group();
+  rig.add(drawLaidOut({ ...put, kind: 'truss', name: 'Front truss', hung: true, w: 8 }), drawLaidOut({ ...put, kind: 'projector', name: 'Centre <PJ>', hung: false }), drawLaidOut({ ...put, kind: 'speaker', name: 'PA left', hung: true, h: 2 }));
+  // A screen's face is painted on a canvas, which this has none of, so its box stands in for it.
+  const wall = new THREE.Group();
+  Object.assign(wall, { name: 'LED wall' }).userData = { venueKit: 'Screens', venueKind: 'screen' };
+  wall.add(new THREE.Mesh(new THREE.BoxGeometry(6, 3, 0.1)), new THREE.Mesh(new THREE.BoxGeometry(6, 3, 0.02)));
+  rig.add(wall);
+  // Gathered one root at a time, as an app with the room and the job's things apart does.
+  const kit = rig.children.flatMap(objectsIn);
+  const said = new TextDecoder().decode(mvrOf('Rig', planDef.id, kit));
+  const node = (tag, name) => new RegExp(`<${tag} name="${name}" uuid="[^"]+">([^]*?)</${tag}>`).exec(said)?.[1] ?? '';
+  check('truss, a screen and a projector go in as the kinds MVR has for them, in the order its schema asks', /^\s*<Matrix>[^<]+<\/Matrix>\s*<Classing>[^<]+<\/Classing>\s*<Geometries>.+<\/Geometries>\s*<FixtureID><\/FixtureID>\s*$/.test(node('Truss', 'Front truss')) && /<\/Geometries>\s*<Projections\/>\s*<FixtureID><\/FixtureID>\s*$/.test(node('Projector', 'Centre &#60;PJ&#62;')) && node('VideoScreen', 'LED wall').includes('<FixtureID>'), said);
+  check('a thing drawn as several shapes is one thing', kit.filter((o) => o.name === 'PA left').length === 2 && node('SceneObject', 'PA left').split('<Geometry3D').length === 3 && !node('SceneObject', 'PA left').includes('FixtureID') && node('VideoScreen', 'LED wall').split('<Geometry3D').length === 3 && [...said.matchAll(/<Class name="([^"]+)"/g)].map((m) => m[1]).join() === 'Truss,Projectors,Sound,Screens', said);
   const raw = zip([{ name: 'a', bytes: new Uint8Array([0, 255, 128]) }]);
   check('bytes go in untouched', new DataView(raw.buffer).getUint32(14, true) === crc32(new Uint8Array([0, 255, 128])) && raw[32] === 255);
 }
