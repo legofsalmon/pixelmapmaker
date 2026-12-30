@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { LaidOut, VenueLayout, VenueSign } from './types';
+import type { LaidOut, LaidOutPart, VenueLayout, VenueSign } from './types';
 
 const STEEL = '#9aa1ac';
 const DARK = '#2b2f36';
@@ -123,6 +123,37 @@ function seats(i: LaidOut): THREE.Object3D[] {
   return [mesh];
 }
 
+/**
+ * One cabinet of a line array, where it hangs or stands. From the side it is a wedge, its back shorter than its front,
+ * which is how a real one is cut so that a curved array's boxes meet behind.
+ */
+function cabinet(p: LaidOutPart): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(p.w, p.h, p.d);
+  const squeeze = Math.min(1, Math.max(0.05, (p.back ?? p.h) / p.h));
+  const at = g.getAttribute('position');
+  for (let k = 0; k < at.count; k++) if (at.getZ(k) < 0) at.setY(k, at.getY(k) * squeeze);
+  g.computeVertexNormals();
+  // Turned about the middle of its front, which is what its place is given by.
+  return g.translate(0, 0, -p.d / 2).rotateX(THREE.MathUtils.degToRad(p.tilt)).translate(0, p.up, p.out);
+}
+
+/** A line array: every cabinet at its own angle, and over a hung one its frame and the motor it hangs by. */
+function array(i: LaidOut, parts: readonly LaidOutPart[]): THREE.Object3D[] {
+  const cabinets = edged(joined(parts.filter((p) => !p.frame).map(cabinet)), solid(DARK));
+  const frame = parts.find((p) => p.frame);
+  if (!i.hung && !frame) return cabinets;
+  const steel: THREE.BufferGeometry[] = [];
+  // With no frame said, the motor is over the middle of the top of them all.
+  let [out, up] = [0, i.h];
+  if (frame) {
+    steel.push(cabinet(frame));
+    const tilt = THREE.MathUtils.degToRad(frame.tilt);
+    [out, up] = [frame.out - (Math.cos(tilt) * frame.d) / 2, frame.up + (Math.sin(tilt) * frame.d) / 2 + frame.h / 2];
+  }
+  steel.push(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 6).translate(0, up + 0.25, out), box(0.22, 0.4, 0.22, 0, up + 0.7, out));
+  return [...cabinets, new THREE.Mesh(joined(steel), solid(STEEL, { roughness: 0.5, metalness: 0.4 }))];
+}
+
 const DRAW: Record<LaidOut['kind'], (i: LaidOut) => THREE.Object3D[]> = {
   screen,
   seats,
@@ -134,6 +165,8 @@ const DRAW: Record<LaidOut['kind'], (i: LaidOut) => THREE.Object3D[]> = {
     return [new THREE.Mesh(joined(parts), solid(STEEL, { roughness: 0.5, metalness: 0.4 }))];
   },
   speaker: (i) => {
+    const cabinets = i.parts?.filter((p) => !p.frame) ?? [];
+    if (cabinets.length) return array(i, i.parts!);
     // A stack or a hang reads as the cabinets it is made of.
     const n = Math.min(24, Math.max(1, Math.round(i.h / 0.4)));
     const parts = Array.from({ length: n }, (_, k) => box(i.w, i.h / n - 0.02, i.d, 0, ((k + 0.5) * i.h) / n));
