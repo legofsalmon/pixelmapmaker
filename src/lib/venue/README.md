@@ -14,6 +14,12 @@ against that hash, so a change made in the wrong place fails there.
 - `types.ts`: what a venue is.
 - `importVenue.ts`: a file in, a venue out, or an error that says what to do.
 - `dxf.ts`, `plan.ts`: reading a drawing and making sense of its layers.
+  A layer's name is read by the whole words in it (`layerSays`), with what is
+  drawn on a building (dimensions, lighting, sockets, doors) checked before
+  walls and stage, so STAGE LIGHTING stays flat. Add a word to its lists, never
+  a pattern that matches inside a word. A drawing's stated units are doubted
+  when they make the building under 5 m or over 300 m across (`doubtUnits`):
+  it says so and never changes the size.
 - `dwg.ts`: the same for a DWG. It needs `@node-projects/acad-ts` (MIT, about
   1 MB) in the app's own `package.json`, at the version this one has. It is
   only fetched when a DWG is chosen, so keep it in a file of its own when the
@@ -38,7 +44,13 @@ against that hash, so a change made in the wrong place fails there.
   panel shows.
 - `snap.ts`: where a press lands when measuring: the corner nearest it, else an
   edge, else straight along the building from the last point.
-- `mvr.ts`, `zip.ts`: a drawn venue as an MVR scene, for lighting software.
+- `mvr.ts`, `zip.ts`: a drawn venue as an MVR scene, for lighting, previs and
+  sound prediction software. Walls and platforms go by their layer's name, a
+  plan gets a floor (`floorsOf` in `draw.ts`: a floor layer's outline, else the
+  rooms the walls close, else a rectangle named as a guess), each kind of thing
+  is an MVR class, and a job's screens, truss and projectors are MVR's own
+  kinds. Something drawn as several shapes is one object: mark its group with
+  `userData.venueKit`.
 - `library.ts`: the browser's own store of venues. Not copied, since each app
   keeps its files its own way.
 
