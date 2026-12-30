@@ -20,6 +20,11 @@ against that hash, so a change made in the wrong place fails there.
   a pattern that matches inside a word. A drawing's stated units are doubted
   when they make the building under 5 m or over 300 m across (`doubtUnits`):
   it says so and never changes the size.
+  `marksOnLayers` finds the layers named for rigging points, power or doors
+  and where each symbol on them is, for an app that keeps marks on a venue to
+  offer. It gives places only: no load, no supply, no size of opening, because
+  a drawing's layer says none of those. Nothing here uses it; Session Hire
+  does.
 - `dwg.ts`: the same for a DWG. It needs `@node-projects/acad-ts` (MIT, about
   1 MB) in the app's own `package.json`, at the version this one has. It is
   only fetched when a DWG is chosen, so keep it in a file of its own when the

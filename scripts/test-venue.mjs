@@ -4,7 +4,7 @@ register('./loader.mjs', import.meta.url);
 
 const { parseDxf, decodeDxf } = await import('../src/lib/venue/dxf.ts');
 const { importVenue, doubtUnits } = await import('../src/lib/venue/importVenue.ts');
-const { closedShapes, planExtent, guessUse, layerSays } = await import('../src/lib/venue/plan.ts');
+const { closedShapes, planExtent, guessUse, layerSays, layerMarks, marksOnLayers } = await import('../src/lib/venue/plan.ts');
 const { packModel, packVenue, readVenue, unpackVenue, normaliseShowVenue } = await import('../src/lib/venue/file.ts');
 const { drawPlan, drawModel, readModel, sizeOf } = await import('../src/lib/venue/draw.ts');
 const { keepVenue } = await import('../src/lib/venue/library.ts');
@@ -191,6 +191,32 @@ console.log('\nWhat a layer is called');
   const flat = ['STAGE LIGHTING', 'LX OVER STAGE', 'stageLighting', 'LXBar Walls', 'WALL LIGHTS', 'WALL SOCKETS', 'BACKSTAGE FURNITURE', 'WALLPAPER', 'STAGE-DIMS', 'NOTE-WALLS', 'A-WALL-PATT', 'A-WALL-DEMO', 'WALL FINISHES', 'STAGE DOOR', 'CEILING OVER STAGE', 'SEATING ON STAGE', 'FIRE CURTAIN', 'RIGGING POINTS', 'A-FLOR', '0', ''];
   check('what is drawn on the building stays flat, whatever else its name holds', !all(flat, 'lines').length, all(flat, 'lines').join());
   check('floor, ceiling and seats are known for what they are', ['A-FLOR', 'Floor finishes', 'A-CLNG', 'Roof', 'SEATING', 'Chairs'].map(layerSays).join() === 'floor,flat,ceiling,ceiling,seating,seating' && layerSays('Level 2') === null);
+}
+
+console.log('\nMarks a drawing has layers for');
+{
+  const named = (names) => names.map((n) => layerMarks(n) ?? '-').join();
+  check('rigging, power and doors by their names', named(['RIGGING POINTS', 'Hoists', 'E-POWR', 'WALL SOCKETS', 'Steckdosen', 'A-DOOR', 'FIRE EXITS', 'Türen', 'hangPoints']) === 'rigging,rigging,power,power,power,door,door,door,rigging', named(['RIGGING POINTS', 'Hoists', 'E-POWR', 'WALL SOCKETS', 'Steckdosen', 'A-DOOR', 'FIRE EXITS', 'Türen', 'hangPoints']));
+  check('not what is written about them, nor the lighting rig', named(['A-DOOR-IDEN', 'DOOR TAGS', 'EXIT SIGNS', 'RIGGING NOTES', 'LX RIGGING', 'LIGHTING POWER', 'RIGGING TRUSS', 'A-WALL', 'STAGE', 'DOORMAT', 'POWERPOINT']) === '-,-,-,-,-,-,-,-,-,-,-', named(['A-DOOR-IDEN', 'DOOR TAGS', 'EXIT SIGNS', 'RIGGING NOTES', 'LX RIGGING', 'LIGHTING POWER', 'RIGGING TRUSS', 'A-WALL', 'STAGE', 'DOORMAT', 'POWERPOINT']));
+  // Millimetres. A point is a circle with a cross through it, in three pieces that touch.
+  const ring = (x, y, r = 150) => ({ points: Array.from({ length: 16 }, (_, i) => [x + r * Math.cos((i * Math.PI) / 8), y + r * Math.sin((i * Math.PI) / 8)]).flat(), closed: true });
+  const cross = (x, y) => [ring(x, y), { points: [x - 200, y, x + 200, y], closed: false }, { points: [x, y - 200, x, y + 200], closed: false }];
+  const mm = { metresPerUnit: 0.001, layers: [] };
+  const grid = [3000, 6000].flatMap((y) => [2000, 6000, 10000].flatMap((x) => cross(x, y)));
+  const found = marksOnLayers(mm, [{ name: 'RIGGING POINTS', lines: grid }, { name: 'A-WALL', lines: grid }]);
+  check('each symbol is one place, at its middle', found.length === 1 && found[0].layer === 'RIGGING POINTS' && found[0].kind === 'rigging' && found[0].at.length === 6, JSON.stringify(found));
+  check('read as a page is, the top row first', found[0].at.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' ') === '2000,6000 6000,6000 10000,6000 2000,3000 6000,3000 10000,3000', JSON.stringify(found[0].at));
+  // A truss line through the points and a border round them are not points, and do not join the points up.
+  const withRuns = marksOnLayers(mm, [{ name: 'RIGGING', lines: [...grid, { points: [0, 6000, 12000, 6000], closed: false }, { points: [0, 0, 12000, 0, 12000, 9000, 0, 9000], closed: true }] }]);
+  check('long runs are left out and join nothing up', withRuns[0]?.at.length === 6, JSON.stringify(withRuns));
+  // A door leaf and its swing; two leaves side by side are one door.
+  const leaf = (x, y, flip = 1) => [{ points: [x, y, x, y + 900], closed: false }, { points: Array.from({ length: 9 }, (_, i) => [x + flip * 900 * Math.sin((i * Math.PI) / 16), y + 900 * Math.cos((i * Math.PI) / 16)]).flat(), closed: false }];
+  const doors = marksOnLayers(mm, [{ name: 'A-DOOR', lines: [...leaf(1000, 0), ...leaf(8000, 0), ...leaf(9850, 0, -1)] }]);
+  check('a door is one place, and a pair of leaves is one door', doors[0]?.kind === 'door' && doors[0].at.length === 2, JSON.stringify(doors));
+  check('a hidden layer is left alone', marksOnLayers({ metresPerUnit: 0.001, layers: [{ name: 'RIGGING POINTS', use: 'hidden', height: 4 }] }, [{ name: 'RIGGING POINTS', lines: grid }]).length === 0);
+  const many = Array.from({ length: 101 }, (_, i) => ring(i * 1000, 0));
+  check('more than a hundred is not a list of points', marksOnLayers(mm, [{ name: 'SOCKETS', lines: many }]).length === 0 && marksOnLayers(mm, [{ name: 'SOCKETS', lines: many.slice(1) }])[0].at.length === 100);
+  check('the size is the real one, whatever the units', marksOnLayers({ metresPerUnit: 1, layers: [] }, [{ name: 'RIGGING', lines: [ring(2, 3, 0.15), ring(6, 3, 0.15)] }])[0]?.at.length === 2 && marksOnLayers({ metresPerUnit: 1, layers: [] }, [{ name: 'RIGGING', lines: grid }]).length === 0);
 }
 
 console.log('\nUnits that cannot be right');

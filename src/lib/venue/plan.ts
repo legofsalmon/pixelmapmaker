@@ -84,6 +84,108 @@ export function guessUse(name: string): { use: LayerUse; height: number } {
   return { use: 'lines', height: 4 };
 }
 
+/** What a layer of a drawing can hold that an app may want marked on the venue. */
+export type LayerMarkKind = 'rigging' | 'power' | 'door';
+
+export interface LayerMarks {
+  layer: string;
+  kind: LayerMarkKind;
+  /** The middle of each symbol on it, in the drawing's own units, read as a page is: the top row first, left to right. */
+  at: [number, number][];
+}
+
+const MARKS: Record<LayerMarkKind, Set<string>> = {
+  rigging: said('rigging hoist hoists motor motors hang hanging hangpoint hangpoints'),
+  power: said('power powr socket sockets outlet outlets distro steckdose steckdosen prise prises enchufe enchufes presa prese'),
+  door: said('door doors exit exits entrance entrances tur turen tuer tueren porte portes puerta puertas porta'),
+};
+/** Words that say the layer is about those things and is not the things: their sizes and labels, or the lighting rig. */
+const ABOUT = said(`
+  dim dims dimension dimensions text txt anno annotation annotations title note notes iden tag tags label labels
+  hatch hatching patt pattern legend schedule sign signs signage demo demolition demolished
+  lighting light lights lx fixture fixtures truss trusses trussing`);
+
+/** Which marks a layer's name says it holds, by the whole words in it, or null. */
+export function layerMarks(name: string): LayerMarkKind | null {
+  const words = wordsIn(name);
+  if (words.some((w) => ABOUT.has(w))) return null;
+  for (const kind of Object.keys(MARKS) as LayerMarkKind[]) if (words.some((w) => MARKS[kind].has(w))) return kind;
+  return null;
+}
+
+/** Metres: the most a symbol of each kind is across. Anything longer is a run of truss, a cable or a border. */
+const MOST_ACROSS: Record<LayerMarkKind, number> = { rigging: 1.5, power: 1.5, door: 3.5 };
+/** Metres: lines this near each other are parts of one symbol. */
+const ONE_SYMBOL = 0.1;
+/** A layer with more than this is every door in the building, or not symbols at all, and nothing is said of it. */
+export const MOST_MARKS_A_LAYER = 100;
+const MOST_LINES = 20_000;
+
+/** The middle of each small shape on a layer, lines that touch being one shape. */
+function symbolsOn(lines: PlanLine[], most: number, near: number): [number, number][] {
+  const boxes: Extent[] = [];
+  for (const { points } of lines) {
+    const e: Extent = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    for (let i = 0; i + 1 < points.length; i += 2) {
+      if (!Number.isFinite(points[i]) || !Number.isFinite(points[i + 1])) continue;
+      e.minX = Math.min(e.minX, points[i]);
+      e.maxX = Math.max(e.maxX, points[i]);
+      e.minY = Math.min(e.minY, points[i + 1]);
+      e.maxY = Math.max(e.maxY, points[i + 1]);
+    }
+    if (e.minX <= e.maxX && Math.max(e.maxX - e.minX, e.maxY - e.minY) <= most) boxes.push(e);
+    if (boxes.length > MOST_LINES) return [];
+  }
+  boxes.sort((a, b) => a.minX - b.minX);
+  const group = boxes.map((_, i) => i);
+  const of = (i: number): number => (group[i] === i ? i : (group[i] = of(group[i])));
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length && boxes[j].minX <= boxes[i].maxX + near; j++) {
+      if (boxes[j].minY <= boxes[i].maxY + near && boxes[i].minY <= boxes[j].maxY + near) group[of(j)] = of(i);
+    }
+  }
+  const whole = new Map<number, Extent>();
+  boxes.forEach((b, i) => {
+    const e = whole.get(of(i));
+    if (!e) whole.set(of(i), { ...b });
+    else {
+      e.minX = Math.min(e.minX, b.minX);
+      e.maxX = Math.max(e.maxX, b.maxX);
+      e.minY = Math.min(e.minY, b.minY);
+      e.maxY = Math.max(e.maxY, b.maxY);
+    }
+  });
+  const at = [...whole.values()].filter((e) => Math.max(e.maxX - e.minX, e.maxY - e.minY) <= most).map(middleOf);
+  // In rows down the page, so the first one named is the one a person would count first.
+  at.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const rows: [number, number][][] = [];
+  for (const p of at) {
+    const row = rows.at(-1);
+    if (row && row[0][1] - p[1] <= most / 2) row.push(p);
+    else rows.push([p]);
+  }
+  return rows.flatMap((row) => row.sort((a, b) => a[0] - b[0]));
+}
+
+/**
+ * The layers of a drawing that are named for rigging points, power or doors,
+ * with where each symbol on them is. It says where they are drawn and nothing
+ * more: what a point holds or a socket gives is never in a layer's name, and
+ * an app that offers these as marks adds none until someone asks it to.
+ */
+export function marksOnLayers(def: Pick<VenueDef, 'metresPerUnit' | 'layers'>, layers: PlanLayer[]): LayerMarks[] {
+  const shown = shownIn(def);
+  const out: LayerMarks[] = [];
+  if (!(def.metresPerUnit > 0)) return out;
+  for (const layer of layers) {
+    const kind = shown(layer.name) ? layerMarks(layer.name) : null;
+    if (!kind) continue;
+    const at = symbolsOn(layer.lines, MOST_ACROSS[kind] / def.metresPerUnit, ONE_SYMBOL / def.metresPerUnit);
+    if (at.length && at.length <= MOST_MARKS_A_LAYER) out.push({ layer: layer.name, kind, at });
+  }
+  return out;
+}
+
 /**
  * The closed shapes on a layer, joining loose lines end to end first: a
  * stage is as often four separate lines as one closed polyline.
