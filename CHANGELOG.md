@@ -6,6 +6,11 @@ body, so this file is the source and the release is the copy.
 
 ## Unreleased
 
+- **Rigging points, sockets and doors found on a drawing's layers.** The shared
+  venue code can now say which layers of a drawing are named for rigging
+  points, power or doors, and where each symbol on them is. Nothing in Pixel
+  Map Maker changes: it is there for Session Hire, which offers them as marks
+  on a venue's plan.
 - **An MVR that says what is in it.** A venue saved as an MVR now has a floor,
   each wall layer under its own name from the drawing, and classes (Walls,
   Stage, Floor, Screens, Truss and so on) that the program opening it can hide
